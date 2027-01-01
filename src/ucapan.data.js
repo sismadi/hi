@@ -1,4 +1,4 @@
-// Tambah kategori atau ucapan di sini. URL: /?<kategori>/<id>
+// Tambah kategori atau ucapan di sini. URL: /<kategori>/<id>
 export default {
   'ulang-tahun': {
     judul: 'Selamat Ulang Tahun', tema: 'terang',

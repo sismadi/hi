@@ -18,20 +18,25 @@ function rapikan(s) {
   s = Array.from(s.replace(/\s+/g, ' ').trim()).slice(0, MAKS).join('');
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
-const keSlug = (t) => encodeURIComponent(t.replace(/-/g, '--').replace(/\s+/g, '-'));
+// "." dan ".." akan dihapus browser dari path, jadi diberi akhiran "_"
+const keSlug = (t) => encodeURIComponent(t.replace(/-/g, '--').replace(/\s+/g, '-').replace(/^\.\.?$/, '$&_'));
+const OPSI = ['tema', 'warna', 'ilustrasi'];
 
-// "?ulang-tahun/berkah&fbclid=..." -> { kategori, isi, teks, path }
-export function baca(search) {
-  const [awal, ...param] = search.slice(1).split('&');
-  const q = awal.replace(/=+$/, '');
-  const opsi = new URLSearchParams(param.join('&'));
+// "/ulang-tahun/berkah/warna/ungu" -> { kategori, isi, teks, path }
+export function baca(rute) {
+  const [kategori, mentah = '', ...sisa] = rute.replace(/^\/|\/$/g, '').split('/');
+  if (sisa.length % 2) return null;
+  const opsi = new Map();
+  for (let i = 0; i < sisa.length; i += 2) {
+    if (!OPSI.includes(sisa[i])) return null;
+    opsi.set(sisa[i], sisa[i + 1]);
+  }
   const pilihan = opsi.get('tema');
   const warna = own(WARNA, opsi.get('warna') ?? '') ? opsi.get('warna') : '';
   const ilus = own(ILUS, opsi.get('ilustrasi') ?? '') ? opsi.get('ilustrasi') : '';
-  const [kategori, ...sisa] = q.split('/');
   if (!own(DATA, kategori)) return null;
   const k = DATA[kategori];
-  let isi = sisa.join('/');
+  let isi = mentah;
   try { isi = decodeURIComponent(isi); } catch { isi = ''; }
   let teks, slug;
   if (own(k.daftar, isi)) { teks = k.daftar[isi]; slug = isi; }
@@ -43,9 +48,22 @@ export function baca(search) {
   const minta = ALIAS[pilihan] ?? pilihan;
   const tema = minta && own(TEMA, minta) ? minta : k.tema;
   const t = { ...(TEMA[tema] ?? TEMA['latar-2']), ...WARNA[warna], ilus };
-  const ekor = (tema === k.tema ? '' : `&tema=${tema}`) + (warna ? `&warna=${warna}` : '') + (ilus ? `&ilustrasi=${ilus}` : '');
+  const ekor = (tema === k.tema ? '' : `/tema/${tema}`) + (warna ? `/warna/${warna}` : '') + (ilus ? `/ilustrasi/${ilus}` : '');
   return { k, t, teks, path: `${kategori}/${slug}${ekor}` };
 }
+
+// tautan lama "/?kategori/isi&tema=x" yang sudah terlanjur dibagikan
+function bacaLama(search) {
+  const [awal, ...param] = search.slice(1).split('&');
+  const [kategori, ...sisa] = awal.replace(/=+$/, '').split('/');
+  let isi = sisa.join('/');
+  try { isi = decodeURIComponent(isi); } catch { isi = ''; }
+  const opsi = new URLSearchParams(param.join('&'));
+  const ekor = OPSI.filter((n) => opsi.get(n)).map((n) => `/${n}/${encodeURIComponent(opsi.get(n))}`).join('');
+  return baca(`${kategori}/${encodeURIComponent(isi)}${ekor}`);
+}
+
+const ruteGambar = (path) => `/og/v${VERSI}/${path}.png`;
 
 const el = (style, children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } });
 
@@ -66,24 +84,15 @@ function gambar({ k, t, teks }) {
 }
 
 function halaman(url, u) {
-  const k = u?.k ?? DATA['ulang-tahun'];
-  const t = u?.t ?? TEMA['latar-3'];
-  const judul = u ? k.judul : 'Kirim ucapan';
-  const deskripsi = u ? u.teks : 'Pilih ucapan, salin tautannya, lalu kirim.';
-  const q = u ? u.path : 'ulang-tahun/berkah';
-  const alamat = `${url.origin}/${u ? '?' + u.path : ''}`;
-  const og = `${url.origin}/og.png?${q}&v=${VERSI}`;
-
-  const isi = u
-    ? `<main><img src="/og.png?${esc(u.path)}&v=${VERSI}" width="1200" height="630" alt="${esc(k.judul + '. ' + u.teks)}"></main>
+  const { k, t } = u;
+  const judul = k.judul;
+  const deskripsi = u.teks;
+  const alamat = `${url.origin}/${u.path}`;
+  const og = url.origin + ruteGambar(u.path);
+  const isi = `<main><img src="${esc(ruteGambar(u.path))}" width="1200" height="630" alt="${esc(k.judul + '. ' + u.teks)}"></main>
 <nav><button data-bagikan="${esc(alamat)}">Bagikan</button>
 <a class="tombol" href="https://wa.me/?text=${encodeURIComponent(alamat)}">Kirim lewat WhatsApp</a>
-<a href="/">Buat ucapan sendiri</a></nav>`
-    : `<main><h1>Kirim ucapan</h1>
-<form id="buat"><label>Acara<select name="k">${Object.entries(DATA).map(([id, v]) => `<option value="${esc(id)}">${esc(v.judul)}</option>`).join('')}</select></label>
-<label>Warna<select name="w"><option value="">Bawaan acara</option>${Object.keys(TEMA).map((n) => `<option>${esc(n)}</option>`).join('')}</select></label>
-${IZINKAN_TEKS_BEBAS ? `<label>Ucapanmu<textarea name="t" maxlength="${MAKS}" required></textarea></label><button>Buat kartu</button>` : ''}</form>
-${Object.entries(DATA).map(([id, v]) => `<h2>${esc(v.judul)}</h2><ul>${Object.entries(v.daftar).map(([s, t]) => `<li><a href="/?${esc(id)}/${esc(s)}">${esc(t)}</a></li>`).join('')}</ul>`).join('')}</main>`;
+<a href="/">Buat ucapan sendiri</a></nav>`;
 
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -103,14 +112,10 @@ ${Object.entries(DATA).map(([id, v]) => `<h2>${esc(v.judul)}</h2><ul>${Object.en
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;background:linear-gradient(135deg,${t.latar[0]},${t.latar[1]}) fixed;color:${t.tinta};font:18px/1.6 system-ui,sans-serif}
 main{width:100%;max-width:620px}
-h1{font:400 clamp(2rem,8vw,3.4rem)/1.4 Pacifico,cursive;margin:0 0 16px}
 img{display:block;width:100%;height:auto;border-radius:16px}
 nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 a{color:inherit}
 button,.tombol{font:inherit;font-weight:600;border:2px solid ${t.tinta};border-radius:99px;padding:8px 20px;background:${t.tinta};color:${t.latar[0]};text-decoration:none;cursor:pointer}
-label{display:block;margin-bottom:12px}
-select,textarea{display:block;width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid #888}
-li{margin-bottom:8px}
 </style></head><body>${isi}
 <script>
 document.querySelector('[data-bagikan]')?.addEventListener('click', async (e) => {
@@ -120,22 +125,35 @@ document.querySelector('[data-bagikan]')?.addEventListener('click', async (e) =>
     else { await navigator.clipboard.writeText(url); b.textContent = 'Tautan disalin'; }
   } catch {}
 });
-document.getElementById('buat')?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const f = e.target.elements;
-  if (f.t) location.href = '/?' + f.k.value + '/' + encodeURIComponent(f.t.value.trim().replace(/-/g, '--').replace(/\\s+/g, '-')) + (f.w.value ? '&tema=' + f.w.value : '');
-});
 </script></body></html>`;
 }
+
+const tidakAda = () => new Response('Halaman tidak ditemukan', { status: 404 });
+const html = (isi) => new Response(isi, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+const alihkan = (url, tujuan) => Response.redirect(url.origin + tujuan, 301);
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const rute = url.pathname;
 
-    if (url.pathname === '/og.png') {
-      const u = baca(url.search) ?? baca('?ulang-tahun/berkah');
+    if (rute === '/') {
+      const lama = url.search && bacaLama(url.search);
+      if (lama) return alihkan(url, `/${lama.path}`);
+      return html(generator({ DATA, TEMA, WARNA, ILUS, MEREK, esc, MAKS, bebas: IZINKAN_TEKS_BEBAS, gambarBawaan: ruteGambar('ulang-tahun/berkah'), VERSI }));
+    }
+
+    if (rute === '/og.png') {
+      const u = bacaLama(url.search) ?? baca('ulang-tahun/berkah');
+      return alihkan(url, ruteGambar(u.path));
+    }
+
+    const og = rute.match(/^\/og\/v\d+\/(.+)\.png$/);
+    if (og) {
+      const u = baca(og[1]);
+      if (!u) return tidakAda();
       // kunci cache tanpa parameter tambahan dari pihak ketiga
-      const kunci = new Request(`${url.origin}/og.png?${u.path}&v=${VERSI}`);
+      const kunci = new Request(url.origin + ruteGambar(u.path));
       const ada = await caches.default.match(kunci);
       if (ada) return ada;
       cache.setExecutionContext(ctx);
@@ -149,18 +167,16 @@ export default {
       return res;
     }
 
-    if (url.pathname === '/latar.svg') {
-      const u = baca(url.search) ?? baca('?ulang-tahun');
+    const latar = rute.match(/^\/latar\/(.+)\.svg$/);
+    if (latar) {
+      const u = baca(latar[1]);
+      if (!u) return tidakAda();
       return new Response(latarSvg(u.k, u.t), {
         headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=300' },
       });
     }
 
-    if (url.pathname !== '/') return new Response('Halaman tidak ditemukan', { status: 404 });
-    const u = baca(url.search);
-    const html = u ? halaman(url, u) : generator({ DATA, TEMA, WARNA, ILUS, MEREK, esc, MAKS, bebas: IZINKAN_TEKS_BEBAS });
-    return new Response(html, {
-      headers: { 'content-type': 'text/html; charset=utf-8' },
-    });
+    const u = baca(rute);
+    return u ? html(halaman(url, u)) : tidakAda();
   },
 };

@@ -2,7 +2,7 @@
 const SKRIP = String.raw`
 const $ = (id) => document.getElementById(id);
 const kapital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const keSlug = (t) => encodeURIComponent(t.replace(/-/g, '--').replace(/\s+/g, '-'));
+const keSlug = (t) => encodeURIComponent(t.replace(/-/g, '--').replace(/\s+/g, '-').replace(/^\.\.?$/, '$&_'));
 
 function isiDaftar() {
   const d = DATA[$('k').value].daftar;
@@ -15,15 +15,15 @@ function perbarui() {
   const tema = $('w').value || k.tema;
   const warna = $('c').value, ilus = $('i').value;
   const t = Object.assign({}, TEMA[tema], WARNA[warna]);
-  const opsi = (warna ? '&warna=' + warna : '') + (ilus ? '&ilustrasi=' + ilus : '');
+  const opsi = (warna ? '/warna/' + warna : '') + (ilus ? '/ilustrasi/' + ilus : '');
   const asli = $('t').value.replace(/\s+/g, ' ').trim();
   const id = Object.keys(k.daftar).find((i) => k.daftar[i] === asli);
   const teks = id ? asli : kapital(asli) || Object.values(k.daftar)[0];
   const slug = id || (asli ? keSlug(teks) : Object.keys(k.daftar)[0]);
-  const path = kat + '/' + slug + (tema === k.tema ? '' : '&tema=' + tema) + opsi;
-  const url = location.origin + '/?' + path;
+  const path = kat + '/' + slug + (tema === k.tema ? '' : '/tema/' + tema) + opsi;
+  const url = location.origin + '/' + path;
 
-  const latar = '/latar.svg?' + kat + '&tema=' + tema + opsi;
+  const latar = '/latar/' + kat + '/' + Object.keys(k.daftar)[0] + '/tema/' + tema + opsi + '.svg';
   if ($('latar').getAttribute('src') !== latar) $('latar').src = latar;
   $('kartu').style.color = t.tinta;
   $('sub').style.color = $('judul').style.color = t.aksen;
@@ -34,7 +34,7 @@ function perbarui() {
   $('url').value = url;
   $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(url);
   $('buka').href = url;
-  $('png').href = '/og.png?' + path;
+  $('png').href = '/og/v' + VERSI + '/' + path + '.png';
   $('salin').textContent = 'Salin tautan';
 }
 
@@ -46,18 +46,27 @@ $('salin').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('url').value); $('salin').textContent = 'Tautan disalin'; }
   catch { $('url').select(); }
 });
+function aturLaci(buka) {
+  document.body.classList.toggle('laci-buka', buka);
+  $('laci').inert = !buka;
+  $('opsi').setAttribute('aria-expanded', buka);
+  (buka ? $('tutup') : $('opsi')).focus();
+}
+$('opsi').addEventListener('click', () => aturLaci($('laci').inert));
+$('tutup').addEventListener('click', () => aturLaci(false));
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('laci').inert) aturLaci(false); });
 isiDaftar();
 perbarui();
 `;
 
-export function generator({ DATA, TEMA, WARNA, ILUS, MEREK, esc, MAKS, bebas }) {
+export function generator({ DATA, TEMA, WARNA, ILUS, MEREK, esc, MAKS, bebas, gambarBawaan, VERSI }) {
   const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   const opsi = (v, teks) => `<option value="${esc(v)}">${esc(teks)}</option>`;
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kirim ucapan</title>
 <meta property="og:title" content="Kirim ucapan">
-<meta property="og:image" content="https://hi.donat.id/og.png?ulang-tahun">
+<meta property="og:image" content="https://hi.donat.id${gambarBawaan}">
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -79,12 +88,15 @@ select,textarea,input{display:block;width:100%;font:inherit;padding:10px;border-
 #kaki{left:35cqw;bottom:2.67cqw;font-size:2.17cqw}
 nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 button,nav a{font:inherit;font-weight:600;border:0;border-radius:99px;padding:8px 18px;background:#fff;color:#0d1533;text-decoration:none;cursor:pointer}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+h2{font-size:1.2rem;margin:0}
+#laci{position:fixed;top:0;right:0;bottom:0;width:min(300px,80vw);padding:20px;overflow-y:auto;background:#17224a;box-shadow:-8px 0 24px #0006;transform:translateX(100%);visibility:hidden;transition:transform .25s,visibility .25s}
+.laci-buka #laci{transform:none;visibility:visible}
+@media(min-width:800px){body{transition:padding .25s}body.laci-buka{padding-right:320px}}
+@media(prefers-reduced-motion:reduce){body,#laci{transition:none}}
 </style></head><body><main>
-<section><h1>Kirim ucapan</h1>
+<section><header><h1>Kirim ucapan</h1><button id="opsi" type="button" aria-controls="laci" aria-expanded="false">Opsi</button></header>
 <label>Acara<select id="k">${Object.entries(DATA).map(([id, v]) => opsi(id, v.judul)).join('')}</select></label>
-<label>Gaya<select id="w">${opsi('', 'Bawaan acara')}${Object.keys(TEMA).map((n) => opsi(n, n)).join('')}</select></label>
-<label>Warna<select id="c">${opsi('', 'Bawaan gaya')}${Object.keys(WARNA).map((n) => opsi(n, n)).join('')}</select></label>
-<label>Ilustrasi<select id="i">${opsi('', 'Diagram donat')}${Object.keys(ILUS).map((n) => opsi(n, n)).join('')}</select></label>
 <label>Contoh ucapan<select id="s"></select></label>
 <label>Ucapanmu<textarea id="t" rows="3" maxlength="${MAKS}"${bebas ? '' : ' readonly'}></textarea></label></section>
 <section id="pratinjau"><div id="kartu"><img id="latar" alt="">
@@ -94,5 +106,11 @@ button,nav a{font:inherit;font-weight:600;border:0;border-radius:99px;padding:8p
 <label>Tautan<input id="url" readonly></label>
 <nav><button id="salin">Salin tautan</button><a id="wa">WhatsApp</a><a id="buka">Buka kartu</a><a id="png" target="_blank">Lihat PNG asli</a></nav></section>
 </main>
-<script>const DATA = ${json(DATA)}, TEMA = ${json(TEMA)}, WARNA = ${json(WARNA)};${SKRIP}</script></body></html>`;
+<aside id="laci" aria-labelledby="judul-laci" inert>
+<header><h2 id="judul-laci">Opsi</h2><button id="tutup" type="button">Tutup</button></header>
+<label>Gaya<select id="w">${opsi('', 'Bawaan acara')}${Object.keys(TEMA).map((n) => opsi(n, n)).join('')}</select></label>
+<label>Warna<select id="c">${opsi('', 'Bawaan gaya')}${Object.keys(WARNA).map((n) => opsi(n, n)).join('')}</select></label>
+<label>Ilustrasi<select id="i">${opsi('', 'Diagram donat')}${Object.keys(ILUS).map((n) => opsi(n, n)).join('')}</select></label>
+</aside>
+<script>const DATA = ${json(DATA)}, TEMA = ${json(TEMA)}, WARNA = ${json(WARNA)}, VERSI = ${json(VERSI)};${SKRIP}</script></body></html>`;
 }
