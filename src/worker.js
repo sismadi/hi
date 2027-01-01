@@ -1,11 +1,12 @@
 import { ImageResponse, GoogleFont, cache } from '@cf-wasm/og/workerd';
 import DATA, { MEREK } from './ucapan.data.js';
-import { TEMA, ALIAS, latarSvg } from './gaya.js';
+import { TEMA, ALIAS, WARNA, latarSvg } from './gaya.js';
+import { ILUS } from './ilustrasi.js';
 import { generator } from './generator.js';
 
 const IZINKAN_TEKS_BEBAS = true; // false = hanya ucapan dari ucapan.data.js
 const MAKS = 120;
-const VERSI = '6';
+const VERSI = '7';
 for (const k of Object.values(DATA)) k.tema = ALIAS[k.tema] ?? k.tema;               // naikkan setelah mengubah desain atau data
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -23,7 +24,10 @@ const keSlug = (t) => encodeURIComponent(t.replace(/-/g, '--').replace(/\s+/g, '
 export function baca(search) {
   const [awal, ...param] = search.slice(1).split('&');
   const q = awal.replace(/=+$/, '');
-  const pilihan = new URLSearchParams(param.join('&')).get('tema');
+  const opsi = new URLSearchParams(param.join('&'));
+  const pilihan = opsi.get('tema');
+  const warna = own(WARNA, opsi.get('warna') ?? '') ? opsi.get('warna') : '';
+  const ilus = own(ILUS, opsi.get('ilustrasi') ?? '') ? opsi.get('ilustrasi') : '';
   const [kategori, ...sisa] = q.split('/');
   if (!own(DATA, kategori)) return null;
   const k = DATA[kategori];
@@ -38,7 +42,9 @@ export function baca(search) {
   if (!teks) { slug = Object.keys(k.daftar)[0]; teks = k.daftar[slug]; }
   const minta = ALIAS[pilihan] ?? pilihan;
   const tema = minta && own(TEMA, minta) ? minta : k.tema;
-  return { k, t: TEMA[tema] ?? TEMA['latar-2'], teks, path: `${kategori}/${slug}${tema === k.tema ? '' : `&tema=${tema}`}` };
+  const t = { ...(TEMA[tema] ?? TEMA['latar-2']), ...WARNA[warna], ilus };
+  const ekor = (tema === k.tema ? '' : `&tema=${tema}`) + (warna ? `&warna=${warna}` : '') + (ilus ? `&ilustrasi=${ilus}` : '');
+  return { k, t, teks, path: `${kategori}/${slug}${ekor}` };
 }
 
 const el = (style, children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } });
@@ -152,7 +158,7 @@ export default {
 
     if (url.pathname !== '/') return new Response('Halaman tidak ditemukan', { status: 404 });
     const u = baca(url.search);
-    const html = u ? halaman(url, u) : generator({ DATA, TEMA, MEREK, esc, MAKS, bebas: IZINKAN_TEKS_BEBAS });
+    const html = u ? halaman(url, u) : generator({ DATA, TEMA, WARNA, ILUS, MEREK, esc, MAKS, bebas: IZINKAN_TEKS_BEBAS });
     return new Response(html, {
       headers: { 'content-type': 'text/html; charset=utf-8' },
     });

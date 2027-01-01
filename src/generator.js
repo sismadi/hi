@@ -12,15 +12,18 @@ function isiDaftar() {
 
 function perbarui() {
   const kat = $('k').value, k = DATA[kat];
-  const tema = $('w').value || k.tema, t = TEMA[tema];
+  const tema = $('w').value || k.tema;
+  const warna = $('c').value, ilus = $('i').value;
+  const t = Object.assign({}, TEMA[tema], WARNA[warna]);
+  const opsi = (warna ? '&warna=' + warna : '') + (ilus ? '&ilustrasi=' + ilus : '');
   const asli = $('t').value.replace(/\s+/g, ' ').trim();
   const id = Object.keys(k.daftar).find((i) => k.daftar[i] === asli);
   const teks = id ? asli : kapital(asli) || Object.values(k.daftar)[0];
   const slug = id || (asli ? keSlug(teks) : Object.keys(k.daftar)[0]);
-  const path = kat + '/' + slug + (tema === k.tema ? '' : '&tema=' + tema);
+  const path = kat + '/' + slug + (tema === k.tema ? '' : '&tema=' + tema) + opsi;
   const url = location.origin + '/?' + path;
 
-  const latar = '/latar.svg?' + kat + '&tema=' + tema;
+  const latar = '/latar.svg?' + kat + '&tema=' + tema + opsi;
   if ($('latar').getAttribute('src') !== latar) $('latar').src = latar;
   $('kartu').style.color = t.tinta;
   $('sub').style.color = $('judul').style.color = t.aksen;
@@ -37,7 +40,7 @@ function perbarui() {
 
 $('k').addEventListener('change', () => { isiDaftar(); perbarui(); });
 $('s').addEventListener('change', () => { $('t').value = DATA[$('k').value].daftar[$('s').value]; perbarui(); });
-$('w').addEventListener('change', perbarui);
+for (const i of ['w', 'c', 'i']) $(i).addEventListener('change', perbarui);
 $('t').addEventListener('input', perbarui);
 $('salin').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('url').value); $('salin').textContent = 'Tautan disalin'; }
@@ -47,7 +50,7 @@ isiDaftar();
 perbarui();
 `;
 
-export function generator({ DATA, TEMA, MEREK, esc, MAKS, bebas }) {
+export function generator({ DATA, TEMA, WARNA, ILUS, MEREK, esc, MAKS, bebas }) {
   const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   const opsi = (v, teks) => `<option value="${esc(v)}">${esc(teks)}</option>`;
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -79,7 +82,9 @@ button,nav a{font:inherit;font-weight:600;border:0;border-radius:99px;padding:8p
 </style></head><body><main>
 <section><h1>Kirim ucapan</h1>
 <label>Acara<select id="k">${Object.entries(DATA).map(([id, v]) => opsi(id, v.judul)).join('')}</select></label>
-<label>Warna<select id="w">${opsi('', 'Bawaan acara')}${Object.keys(TEMA).map((n) => opsi(n, n)).join('')}</select></label>
+<label>Gaya<select id="w">${opsi('', 'Bawaan acara')}${Object.keys(TEMA).map((n) => opsi(n, n)).join('')}</select></label>
+<label>Warna<select id="c">${opsi('', 'Bawaan gaya')}${Object.keys(WARNA).map((n) => opsi(n, n)).join('')}</select></label>
+<label>Ilustrasi<select id="i">${opsi('', 'Diagram donat')}${Object.keys(ILUS).map((n) => opsi(n, n)).join('')}</select></label>
 <label>Contoh ucapan<select id="s"></select></label>
 <label>Ucapanmu<textarea id="t" rows="3" maxlength="${MAKS}"${bebas ? '' : ' readonly'}></textarea></label></section>
 <section id="pratinjau"><div id="kartu"><img id="latar" alt="">
@@ -89,5 +94,5 @@ button,nav a{font:inherit;font-weight:600;border:0;border-radius:99px;padding:8p
 <label>Tautan<input id="url" readonly></label>
 <nav><button id="salin">Salin tautan</button><a id="wa">WhatsApp</a><a id="buka">Buka kartu</a><a id="png" target="_blank">Lihat PNG asli</a></nav></section>
 </main>
-<script>const DATA = ${json(DATA)}, TEMA = ${json(TEMA)};${SKRIP}</script></body></html>`;
+<script>const DATA = ${json(DATA)}, TEMA = ${json(TEMA)}, WARNA = ${json(WARNA)};${SKRIP}</script></body></html>`;
 }
