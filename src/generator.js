@@ -1,0 +1,93 @@
+// Halaman generator: pratinjau memakai /latar.svg + teks HTML, tanpa merender PNG.
+const SKRIP = String.raw`
+const $ = (id) => document.getElementById(id);
+const kapital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const keSlug = (t) => encodeURIComponent(t.replace(/-/g, '--').replace(/\s+/g, '-'));
+
+function isiDaftar() {
+  const d = DATA[$('k').value].daftar;
+  $('s').replaceChildren(...Object.entries(d).map(([id, t]) => new Option(t, id)));
+  $('t').value = Object.values(d)[0];
+}
+
+function perbarui() {
+  const kat = $('k').value, k = DATA[kat];
+  const tema = $('w').value || k.tema, t = TEMA[tema];
+  const asli = $('t').value.replace(/\s+/g, ' ').trim();
+  const id = Object.keys(k.daftar).find((i) => k.daftar[i] === asli);
+  const teks = id ? asli : kapital(asli) || Object.values(k.daftar)[0];
+  const slug = id || (asli ? keSlug(teks) : Object.keys(k.daftar)[0]);
+  const path = kat + '/' + slug + (tema === k.tema ? '' : '&tema=' + tema);
+  const url = location.origin + '/?' + path;
+
+  const latar = '/latar.svg?' + kat + '&tema=' + tema;
+  if ($('latar').getAttribute('src') !== latar) $('latar').src = latar;
+  $('kartu').style.color = t.tinta;
+  $('sub').style.color = $('judul').style.color = t.aksen;
+  $('judul').textContent = k.judul;
+  $('judul').style.fontSize = (k.judul.length > 22 ? 52 : 72) / 12 + 'cqw';
+  $('teks').textContent = teks;
+  $('teks').style.fontSize = (teks.length > 70 ? 40 : 52) / 12 + 'cqw';
+  $('url').value = url;
+  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(url);
+  $('buka').href = url;
+  $('png').href = '/og.png?' + path;
+  $('salin').textContent = 'Salin tautan';
+}
+
+$('k').addEventListener('change', () => { isiDaftar(); perbarui(); });
+$('s').addEventListener('change', () => { $('t').value = DATA[$('k').value].daftar[$('s').value]; perbarui(); });
+$('w').addEventListener('change', perbarui);
+$('t').addEventListener('input', perbarui);
+$('salin').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('url').value); $('salin').textContent = 'Tautan disalin'; }
+  catch { $('url').select(); }
+});
+isiDaftar();
+perbarui();
+`;
+
+export function generator({ DATA, TEMA, MEREK, esc, MAKS, bebas }) {
+  const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+  const opsi = (v, teks) => `<option value="${esc(v)}">${esc(teks)}</option>`;
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kirim ucapan</title>
+<meta property="og:title" content="Kirim ucapan">
+<meta property="og:image" content="https://hi.donat.id/og.png?ulang-tahun">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#0d1533;color:#fff;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;display:grid;gap:20px}
+@media(min-width:800px){main{grid-template-columns:1fr 1.6fr;align-items:start}#pratinjau{position:sticky;top:20px}}
+@media(max-width:799px){#pratinjau{order:-1}}
+h1{font:400 2rem Pacifico,cursive;margin:0}
+label{display:block;margin-bottom:12px}
+select,textarea,input{display:block;width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid #889}
+#kartu{position:relative;aspect-ratio:1200/630;container-type:inline-size;overflow:hidden;border-radius:12px}
+#kartu>*{position:absolute}
+#latar{inset:0;width:100%;height:100%}
+#merek{left:10.17cqw;top:3.5cqw;font-size:2.33cqw;line-height:1.25}
+#sub{display:block;font-size:1.25cqw}
+#isi{left:4.17cqw;width:65.8cqw;top:10cqw;bottom:5cqw;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}
+#judul{font-family:Pacifico,cursive;line-height:1.5}
+#teks{line-height:1.35;margin-top:1.67cqw}
+#kaki{left:35cqw;bottom:2.67cqw;font-size:2.17cqw}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button,nav a{font:inherit;font-weight:600;border:0;border-radius:99px;padding:8px 18px;background:#fff;color:#0d1533;text-decoration:none;cursor:pointer}
+</style></head><body><main>
+<section><h1>Kirim ucapan</h1>
+<label>Acara<select id="k">${Object.entries(DATA).map(([id, v]) => opsi(id, v.judul)).join('')}</select></label>
+<label>Warna<select id="w">${opsi('', 'Bawaan acara')}${Object.keys(TEMA).map((n) => opsi(n, n)).join('')}</select></label>
+<label>Contoh ucapan<select id="s"></select></label>
+<label>Ucapanmu<textarea id="t" rows="3" maxlength="${MAKS}"${bebas ? '' : ' readonly'}></textarea></label></section>
+<section id="pratinjau"><div id="kartu"><img id="latar" alt="">
+<div id="merek">${esc(MEREK.nama)}<span id="sub">${esc(MEREK.sub)}</span></div>
+<div id="isi"><div id="judul"></div><div id="teks"></div></div>
+<div id="kaki">hi.donat.id</div></div>
+<label>Tautan<input id="url" readonly></label>
+<nav><button id="salin">Salin tautan</button><a id="wa">WhatsApp</a><a id="buka">Buka kartu</a><a id="png" target="_blank">Lihat PNG asli</a></nav></section>
+</main>
+<script>const DATA = ${json(DATA)}, TEMA = ${json(TEMA)};${SKRIP}</script></body></html>`;
+}
