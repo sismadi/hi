@@ -6,7 +6,7 @@ import { generator } from './generator.js';
 
 const IZINKAN_TEKS_BEBAS = true; // false = hanya ucapan dari ucapan.data.js
 const MAKS = 120;
-const VERSI = '7';
+const VERSI = '8';
 for (const k of Object.values(DATA)) k.tema = ALIAS[k.tema] ?? k.tema;               // naikkan setelah mengubah desain atau data
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -27,7 +27,8 @@ export function baca(search) {
   const opsi = new URLSearchParams(param.join('&'));
   const pilihan = opsi.get('tema');
   const warna = own(WARNA, opsi.get('warna') ?? '') ? opsi.get('warna') : '';
-  const ilus = own(ILUS, opsi.get('ilustrasi') ?? '') ? opsi.get('ilustrasi') : '';
+  const minil = opsi.get('ilustrasi') ?? '';
+  const pilihIlus = minil === 'diagram' || own(ILUS, minil) ? minil : ''; // kosong = bawaan acara
   const [kategori, ...sisa] = q.split('/');
   if (!own(DATA, kategori)) return null;
   const k = DATA[kategori];
@@ -42,8 +43,8 @@ export function baca(search) {
   if (!teks) { slug = Object.keys(k.daftar)[0]; teks = k.daftar[slug]; }
   const minta = ALIAS[pilihan] ?? pilihan;
   const tema = minta && own(TEMA, minta) ? minta : k.tema;
-  const t = { ...(TEMA[tema] ?? TEMA['latar-2']), ...WARNA[warna], ilus };
-  const ekor = (tema === k.tema ? '' : `&tema=${tema}`) + (warna ? `&warna=${warna}` : '') + (ilus ? `&ilustrasi=${ilus}` : '');
+  const t = { ...(TEMA[tema] ?? TEMA['latar-2']), ...WARNA[warna], ilus: pilihIlus || k.ilustrasi };
+  const ekor = (tema === k.tema ? '' : `&tema=${tema}`) + (warna ? `&warna=${warna}` : '') + (pilihIlus ? `&ilustrasi=${pilihIlus}` : '');
   return { k, t, teks, path: `${kategori}/${slug}${ekor}` };
 }
 

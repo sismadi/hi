@@ -84,7 +84,7 @@ button,nav a{font:inherit;font-weight:600;border:0;border-radius:99px;padding:8p
 <label>Acara<select id="k">${Object.entries(DATA).map(([id, v]) => opsi(id, v.judul)).join('')}</select></label>
 <label>Gaya<select id="w">${opsi('', 'Bawaan acara')}${Object.keys(TEMA).map((n) => opsi(n, n)).join('')}</select></label>
 <label>Warna<select id="c">${opsi('', 'Bawaan gaya')}${Object.keys(WARNA).map((n) => opsi(n, n)).join('')}</select></label>
-<label>Ilustrasi<select id="i">${opsi('', 'Diagram donat')}${Object.keys(ILUS).map((n) => opsi(n, n)).join('')}</select></label>
+<label>Ilustrasi<select id="i">${opsi('', 'Bawaan acara')}${Object.keys(ILUS).map((n) => opsi(n, n)).join('')}${opsi('diagram', 'Diagram donat')}</select></label>
 <label>Contoh ucapan<select id="s"></select></label>
 <label>Ucapanmu<textarea id="t" rows="3" maxlength="${MAKS}"${bebas ? '' : ' readonly'}></textarea></label></section>
 <section id="pratinjau"><div id="kartu"><img id="latar" alt="">
