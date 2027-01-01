@@ -22,18 +22,16 @@ function rapikan(s) {
 const keSlug = (t) => encodeURIComponent(t.replace(/-/g, '--').replace(/\s+/g, '-').replace(/^\.\.?$/, '$&_'));
 const OPSI = ['tema', 'warna', 'ilustrasi'];
 
-// "/ulang-tahun/berkah/warna/ungu" -> { kategori, isi, teks, path }
+// "/<acara>/<gaya>/<warna>/<ilustrasi>/<ucapan>", "-" = bawaan.
+// Bentuk pendek "/<acara>" dan "/<acara>/<ucapan>" memakai semua bawaan.
 export function baca(rute) {
-  const [kategori, mentah = '', ...sisa] = rute.replace(/^\/|\/$/g, '').split('/');
-  if (sisa.length % 2) return null;
-  const opsi = new Map();
-  for (let i = 0; i < sisa.length; i += 2) {
-    if (!OPSI.includes(sisa[i])) return null;
-    opsi.set(sisa[i], sisa[i + 1]);
-  }
-  const pilihan = opsi.get('tema');
-  const warna = own(WARNA, opsi.get('warna') ?? '') ? opsi.get('warna') : '';
-  const ilus = own(ILUS, opsi.get('ilustrasi') ?? '') ? opsi.get('ilustrasi') : '';
+  const bagian = rute.replace(/^\/|\/$/g, '').split('/');
+  if (![1, 2, 5].includes(bagian.length)) return null;
+  const kategori = bagian[0];
+  const [pilihan, w = '', i = ''] = bagian.length === 5 ? bagian.slice(1, 4) : [];
+  const mentah = bagian.length === 1 ? '' : bagian.at(-1);
+  const warna = own(WARNA, w) ? w : '';
+  const ilus = own(ILUS, i) ? i : '';
   if (!own(DATA, kategori)) return null;
   const k = DATA[kategori];
   let isi = mentah;
@@ -48,8 +46,21 @@ export function baca(rute) {
   const minta = ALIAS[pilihan] ?? pilihan;
   const tema = minta && own(TEMA, minta) ? minta : k.tema;
   const t = { ...(TEMA[tema] ?? TEMA['latar-2']), ...WARNA[warna], ilus };
-  const ekor = (tema === k.tema ? '' : `/tema/${tema}`) + (warna ? `/warna/${warna}` : '') + (ilus ? `/ilustrasi/${ilus}` : '');
-  return { k, t, teks, path: `${kategori}/${slug}${ekor}` };
+  return { k, t, teks, path: susun(kategori, tema, warna, ilus, slug) };
+}
+
+const susun = (kategori, tema, warna, ilus, isi) => [kategori, tema || '-', warna || '-', ilus || '-', isi || '-'].join('/');
+
+// "/acara/ucapan/tema/x/warna/y/ilustrasi/z" (bentuk panjang sebelumnya)
+function bacaPanjang(rute) {
+  const [kategori, isi, ...sisa] = rute.slice(1).split('/');
+  if (!sisa.length || sisa.length % 2) return null;
+  const opsi = {};
+  for (let i = 0; i < sisa.length; i += 2) {
+    if (!OPSI.includes(sisa[i])) return null;
+    opsi[sisa[i]] = sisa[i + 1];
+  }
+  return baca(susun(kategori, opsi.tema, opsi.warna, opsi.ilustrasi, isi));
 }
 
 // tautan lama "/?kategori/isi&tema=x" yang sudah terlanjur dibagikan
@@ -59,8 +70,8 @@ function bacaLama(search) {
   let isi = sisa.join('/');
   try { isi = decodeURIComponent(isi); } catch { isi = ''; }
   const opsi = new URLSearchParams(param.join('&'));
-  const ekor = OPSI.filter((n) => opsi.get(n)).map((n) => `/${n}/${encodeURIComponent(opsi.get(n))}`).join('');
-  return baca(`${kategori}/${encodeURIComponent(isi)}${ekor}`);
+  const [tema, warna, ilus] = OPSI.map((n) => encodeURIComponent(opsi.get(n) ?? ''));
+  return baca(susun(kategori, tema, warna, ilus, encodeURIComponent(isi)));
 }
 
 const ruteGambar = (path) => `/og/v${VERSI}/${path}.png`;
@@ -140,11 +151,11 @@ export default {
     if (rute === '/') {
       const lama = url.search && bacaLama(url.search);
       if (lama) return alihkan(url, `/${lama.path}`);
-      return html(generator({ DATA, TEMA, WARNA, ILUS, MEREK, esc, MAKS, bebas: IZINKAN_TEKS_BEBAS, gambarBawaan: ruteGambar('ulang-tahun/berkah'), VERSI }));
+      return html(generator({ DATA, TEMA, WARNA, ILUS, MEREK, esc, MAKS, bebas: IZINKAN_TEKS_BEBAS, gambarBawaan: ruteGambar(baca('ulang-tahun').path), VERSI }));
     }
 
     if (rute === '/og.png') {
-      const u = bacaLama(url.search) ?? baca('ulang-tahun/berkah');
+      const u = bacaLama(url.search) ?? baca('ulang-tahun');
       return alihkan(url, ruteGambar(u.path));
     }
 
@@ -175,6 +186,9 @@ export default {
         headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=300' },
       });
     }
+
+    const panjang = bacaPanjang(rute);
+    if (panjang) return alihkan(url, `/${panjang.path}`);
 
     const u = baca(rute);
     return u ? html(halaman(url, u)) : tidakAda();

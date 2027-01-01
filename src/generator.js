@@ -15,15 +15,15 @@ function perbarui() {
   const tema = $('w').value || k.tema;
   const warna = $('c').value, ilus = $('i').value;
   const t = Object.assign({}, TEMA[tema], WARNA[warna]);
-  const opsi = (warna ? '/warna/' + warna : '') + (ilus ? '/ilustrasi/' + ilus : '');
   const asli = $('t').value.replace(/\s+/g, ' ').trim();
   const id = Object.keys(k.daftar).find((i) => k.daftar[i] === asli);
   const teks = id ? asli : kapital(asli) || Object.values(k.daftar)[0];
   const slug = id || (asli ? keSlug(teks) : Object.keys(k.daftar)[0]);
-  const path = kat + '/' + slug + (tema === k.tema ? '' : '/tema/' + tema) + opsi;
+  const susun = (isi) => [kat, tema, warna || '-', ilus || '-', isi].join('/');
+  const path = susun(slug);
   const url = location.origin + '/' + path;
 
-  const latar = '/latar/' + kat + '/' + Object.keys(k.daftar)[0] + '/tema/' + tema + opsi + '.svg';
+  const latar = '/latar/' + susun(Object.keys(k.daftar)[0]) + '.svg';
   if ($('latar').getAttribute('src') !== latar) $('latar').src = latar;
   $('kartu').style.color = t.tinta;
   $('sub').style.color = $('judul').style.color = t.aksen;
