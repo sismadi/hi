@@ -1,11 +1,12 @@
 import { ImageResponse, GoogleFont, cache } from '@cf-wasm/og/workerd';
-import DATA, { TEMA, MEREK } from './ucapan.data.js';
-import { IKON } from './aksen.js';
+import DATA, { MEREK } from './ucapan.data.js';
+import { TEMA, ALIAS, latarSvg } from './gaya.js';
 import { generator } from './generator.js';
 
 const IZINKAN_TEKS_BEBAS = true; // false = hanya ucapan dari ucapan.data.js
 const MAKS = 120;
-const VERSI = '5';               // naikkan setelah mengubah desain atau data
+const VERSI = '6';
+for (const k of Object.values(DATA)) k.tema = ALIAS[k.tema] ?? k.tema;               // naikkan setelah mengubah desain atau data
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -35,42 +36,20 @@ export function baca(search) {
     slug = keSlug(teks);
   }
   if (!teks) { slug = Object.keys(k.daftar)[0]; teks = k.daftar[slug]; }
-  const tema = pilihan && own(TEMA, pilihan) ? pilihan : k.tema;
-  return { k, t: TEMA[tema] ?? TEMA.biru, teks, path: `${kategori}/${slug}${tema === k.tema ? '' : `&tema=${tema}`}` };
+  const minta = ALIAS[pilihan] ?? pilihan;
+  const tema = minta && own(TEMA, minta) ? minta : k.tema;
+  return { k, t: TEMA[tema] ?? TEMA['latar-2'], teks, path: `${kategori}/${slug}${tema === k.tema ? '' : `&tema=${tema}`}` };
 }
 
 const el = (style, children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } });
-
-function ikon(nama, x, y, ukuran, warna, opasitas = 1) {
-  const isi = (IKON[nama] ?? IKON.bintang).replace(/"([ABC])"/g, (_, h) => `"${warna['ABC'.indexOf(h)]}"`);
-  return `<g transform="translate(${x} ${y}) scale(${ukuran / 100})" opacity="${opasitas}">${isi}</g>`;
-}
-
-// maksimal dua item aksen per acara
-const b_ = (k) => k.aksen?.[1] ?? k.aksen?.[0] ?? 'bintang';
-function latarSvg(k, t) {
-  // motif latar: item kedua berderet di bawah seperti diagram batang, terpotong tepi
-  const motif = [90, 130, 105, 160, 120, 95, 145, 110, 170, 125]
-    .map((u, i) => ikon(b_(k), i * 122 - 10, 630 - u * 0.72, u, t.donat, 0.18)).join('');
-  const [a] = k.aksen ?? ['bintang'];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.latar[0]}"/><stop offset="1" stop-color="${t.latar[1]}"/></linearGradient></defs>
-<rect width="1200" height="630" fill="url(#g)"/>
-${motif}
-${ikon(a, 840, -140, 600, t.donat, 0.5)}
-<circle cx="78" cy="72" r="28" fill="${t.tinta}"/>
-<path d="M78 86C66 80 63 73 64 67C66 60 74 60 78 65C82 60 90 60 92 67C93 73 90 80 78 86Z" fill="${t.latar[0]}"/>
-</svg>`;
-  return svg;
-}
 
 function gambar({ k, t, teks }) {
   const posisi = { position: 'absolute', top: 0, left: 0 };
   return el({ width: 1200, height: 630, position: 'relative', color: t.tinta }, [
     { type: 'img', props: { src: `data:image/svg+xml;base64,${btoa(latarSvg(k, t))}`, width: 1200, height: 630, style: posisi } },
-    el({ position: 'absolute', top: 42, left: 122, flexDirection: 'column' }, [
-      el({ fontSize: 28 }, MEREK.nama),
-      el({ fontSize: 15, color: t.aksen }, MEREK.sub),
+    el({ position: 'absolute', top: 44, left: 122, flexDirection: 'column' }, [
+      el({ fontSize: 24 }, MEREK.nama),
+      el({ fontSize: 12, color: t.aksen }, MEREK.sub),
     ]),
     el({ ...posisi, width: 890, height: 630, flexDirection: 'column', justifyContent: 'center', padding: '120px 50px 60px' }, [
       el({ fontFamily: 'Pacifico', fontSize: k.judul.length > 22 ? 52 : 72, lineHeight: 1.5, color: t.aksen }, k.judul),
@@ -82,7 +61,7 @@ function gambar({ k, t, teks }) {
 
 function halaman(url, u) {
   const k = u?.k ?? DATA['ulang-tahun'];
-  const t = u?.t ?? TEMA.terang;
+  const t = u?.t ?? TEMA['latar-3'];
   const judul = u ? k.judul : 'Kirim ucapan';
   const deskripsi = u ? u.teks : 'Pilih ucapan, salin tautannya, lalu kirim.';
   const q = u ? u.path : 'ulang-tahun/berkah';

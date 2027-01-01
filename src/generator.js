@@ -68,8 +68,8 @@ select,textarea,input{display:block;width:100%;font:inherit;padding:10px;border-
 #kartu{position:relative;aspect-ratio:1200/630;container-type:inline-size;overflow:hidden;border-radius:12px}
 #kartu>*{position:absolute}
 #latar{inset:0;width:100%;height:100%}
-#merek{left:10.17cqw;top:3.5cqw;font-size:2.33cqw;line-height:1.25}
-#sub{display:block;font-size:1.25cqw}
+#merek{left:10.17cqw;top:3.67cqw;font-size:2cqw;line-height:1.25}
+#sub{display:block;font-size:1cqw}
 #isi{left:4.17cqw;width:65.8cqw;top:10cqw;bottom:5cqw;display:flex;flex-direction:column;justify-content:center;overflow-wrap:anywhere}
 #judul{font-family:Pacifico,cursive;line-height:1.5}
 #teks{line-height:1.35;margin-top:1.67cqw}
