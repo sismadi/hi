@@ -1,9 +1,9 @@
 import { ImageResponse, GoogleFont, cache } from '@cf-wasm/og/workerd';
-import DATA from './ucapan.data.js';
+import DATA, { TEMA, MEREK } from './ucapan.data.js';
 
 const IZINKAN_TEKS_BEBAS = true; // false = hanya ucapan dari ucapan.data.js
 const MAKS = 120;
-const VERSI = '2';               // naikkan setelah mengubah desain atau data
+const VERSI = '3';               // naikkan setelah mengubah desain atau data
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -18,7 +18,9 @@ const keSlug = (t) => encodeURIComponent(t.replace(/-/g, '--').replace(/\s+/g, '
 
 // "?ulang-tahun/berkah&fbclid=..." -> { kategori, isi, teks, path }
 export function baca(search) {
-  const q = search.slice(1).split('&')[0].replace(/=+$/, '');
+  const [awal, ...param] = search.slice(1).split('&');
+  const q = awal.replace(/=+$/, '');
+  const pilihan = new URLSearchParams(param.join('&')).get('tema');
   const [kategori, ...sisa] = q.split('/');
   if (!own(DATA, kategori)) return null;
   const k = DATA[kategori];
@@ -31,27 +33,59 @@ export function baca(search) {
     slug = keSlug(teks);
   }
   if (!teks) { slug = Object.keys(k.daftar)[0]; teks = k.daftar[slug]; }
-  return { k, teks, path: `${kategori}/${slug}` };
+  const tema = pilihan && own(TEMA, pilihan) ? pilihan : k.tema;
+  return { k, t: TEMA[tema] ?? TEMA.biru, teks, path: `${kategori}/${slug}${tema === k.tema ? '' : `&tema=${tema}`}` };
 }
 
 const el = (style, children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } });
 
-// satori butuh gambar sebagai data URI
-async function muatLatar(env, origin, n) {
-  const res = await env.ASSETS.fetch(new URL(`/latar-${n}.jpg`, origin));
-  if (!res.ok) throw new Error(`latar-${n}.jpg tidak ditemukan`);
-  const b = new Uint8Array(await res.arrayBuffer());
-  let biner = '';
-  for (let i = 0; i < b.length; i += 0x8000) biner += String.fromCharCode(...b.subarray(i, i + 0x8000));
-  return `data:image/jpeg;base64,${btoa(biner)}`;
+// angka tetap dari teks: ucapan berbeda, bentuk donat dan batang berbeda
+function acak(teks) {
+  let h = 2166136261;
+  for (const c of teks) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  return () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
 }
 
-function gambar({ k, teks }, latar) {
+function donat(cx, cy, r, tebal, warna, r1, opasitas) {
+  const a = 30 + Math.floor(r1() * 25);
+  const b = 20 + Math.floor(r1() * 20);
+  let mulai = 0;
+  return `<g transform="rotate(-90 ${cx} ${cy})" opacity="${opasitas}">` + [a, b, 100 - a - b].map((p, i) => {
+    const c = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${warna[i]}" stroke-width="${tebal}" pathLength="100" stroke-dasharray="${p - 0.6} ${100.6 - p}" stroke-dashoffset="${-mulai}"/>`;
+    mulai += p;
+    return c;
+  }).join('') + '</g>';
+}
+
+function latarSvg(t, teks) {
+  const r = acak(teks);
+  const batang = (x0, n, maks, op) => Array.from({ length: n }, (_, i) => {
+    const h = Math.round(maks * (0.35 + r() * 0.65));
+    return `<rect x="${x0 + i * 42}" y="${630 - h}" width="28" height="${h + 8}" rx="7" fill="${t.batang}" opacity="${op}"/>`;
+  }).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.latar[0]}"/><stop offset="1" stop-color="${t.latar[1]}"/></linearGradient></defs>
+<rect width="1200" height="630" fill="url(#g)"/>
+<circle cx="1070" cy="120" r="250" fill="${t.batang}" opacity="0.1"/>
+${donat(1070, 120, 180, 42, t.donat, r, 0.9)}
+${donat(40, 630, 160, 36, t.donat, r, 0.3)}
+${batang(930, 6, 220, 0.45)}${batang(30, 3, 110, 0.2)}
+<circle cx="78" cy="72" r="28" fill="${t.tinta}"/>
+<path d="M78 86C66 80 63 73 64 67C66 60 74 60 78 65C82 60 90 60 92 67C93 73 90 80 78 86Z" fill="${t.latar[0]}"/>
+</svg>`;
+  return `data:image/svg+xml;base64,${btoa(svg)}`;
+}
+
+function gambar({ k, t, teks }) {
   const posisi = { position: 'absolute', top: 0, left: 0 };
-  return el({ width: 1200, height: 630, position: 'relative', color: k.tinta }, [
-    { type: 'img', props: { src: latar, width: 1200, height: 630, style: posisi } },
-    el({ ...posisi, width: 900, height: 630, flexDirection: 'column', justifyContent: 'center', padding: '120px 50px 40px' }, [
-      el({ fontFamily: 'Pacifico', fontSize: k.judul.length > 22 ? 52 : 72, lineHeight: 1.5, color: k.aksen }, k.judul),
+  return el({ width: 1200, height: 630, position: 'relative', color: t.tinta }, [
+    { type: 'img', props: { src: latarSvg(t, k.judul + teks), width: 1200, height: 630, style: posisi } },
+    el({ position: 'absolute', top: 42, left: 122, flexDirection: 'column' }, [
+      el({ fontSize: 28 }, MEREK.nama),
+      el({ fontSize: 15, color: t.aksen }, MEREK.sub),
+    ]),
+    el({ ...posisi, width: 900, height: 630, flexDirection: 'column', justifyContent: 'center', padding: '120px 50px 60px' }, [
+      el({ fontFamily: 'Pacifico', fontSize: k.judul.length > 22 ? 52 : 72, lineHeight: 1.5, color: t.aksen }, k.judul),
       el({ fontSize: teks.length > 70 ? 40 : 52, lineHeight: 1.35, marginTop: 20 }, teks),
     ]),
     el({ position: 'absolute', bottom: 32, left: 420, fontSize: 26 }, 'hi.donat.id'),
@@ -60,6 +94,7 @@ function gambar({ k, teks }, latar) {
 
 function halaman(url, u) {
   const k = u?.k ?? DATA['ulang-tahun'];
+  const t = u?.t ?? TEMA.terang;
   const judul = u ? k.judul : 'Kirim ucapan';
   const deskripsi = u ? u.teks : 'Pilih ucapan, salin tautannya, lalu kirim.';
   const q = u ? u.path : 'ulang-tahun/berkah';
@@ -73,6 +108,7 @@ function halaman(url, u) {
 <a href="/">Buat ucapan sendiri</a></nav>`
     : `<main><h1>Kirim ucapan</h1>
 <form id="buat"><label>Acara<select name="k">${Object.entries(DATA).map(([id, v]) => `<option value="${esc(id)}">${esc(v.judul)}</option>`).join('')}</select></label>
+<label>Warna<select name="w"><option value="">Bawaan acara</option>${Object.keys(TEMA).map((n) => `<option>${esc(n)}</option>`).join('')}</select></label>
 ${IZINKAN_TEKS_BEBAS ? `<label>Ucapanmu<textarea name="t" maxlength="${MAKS}" required></textarea></label><button>Buat kartu</button>` : ''}</form>
 ${Object.entries(DATA).map(([id, v]) => `<h2>${esc(v.judul)}</h2><ul>${Object.entries(v.daftar).map(([s, t]) => `<li><a href="/?${esc(id)}/${esc(s)}">${esc(t)}</a></li>`).join('')}</ul>`).join('')}</main>`;
 
@@ -92,13 +128,13 @@ ${Object.entries(DATA).map(([id, v]) => `<h2>${esc(v.judul)}</h2><ul>${Object.en
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;background:${k.warna};color:${k.tinta};font:18px/1.6 system-ui,sans-serif}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;background:linear-gradient(135deg,${t.latar[0]},${t.latar[1]}) fixed;color:${t.tinta};font:18px/1.6 system-ui,sans-serif}
 main{width:100%;max-width:620px}
 h1{font:400 clamp(2rem,8vw,3.4rem)/1.4 Pacifico,cursive;margin:0 0 16px}
 img{display:block;width:100%;height:auto;border-radius:16px}
 nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 a{color:inherit}
-button,.tombol{font:inherit;font-weight:600;border:2px solid ${k.tinta};border-radius:99px;padding:8px 20px;background:${k.tinta};color:${k.warna};text-decoration:none;cursor:pointer}
+button,.tombol{font:inherit;font-weight:600;border:2px solid ${t.tinta};border-radius:99px;padding:8px 20px;background:${t.tinta};color:${t.latar[0]};text-decoration:none;cursor:pointer}
 label{display:block;margin-bottom:12px}
 select,textarea{display:block;width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid #888}
 li{margin-bottom:8px}
@@ -114,7 +150,7 @@ document.querySelector('[data-bagikan]')?.addEventListener('click', async (e) =>
 document.getElementById('buat')?.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
-  if (f.t) location.href = '/?' + f.k.value + '/' + encodeURIComponent(f.t.value.trim().replace(/-/g, '--').replace(/\\s+/g, '-'));
+  if (f.t) location.href = '/?' + f.k.value + '/' + encodeURIComponent(f.t.value.trim().replace(/-/g, '--').replace(/\\s+/g, '-')) + (f.w.value ? '&tema=' + f.w.value : '');
 });
 </script></body></html>`;
 }
@@ -130,8 +166,7 @@ export default {
       const ada = await caches.default.match(kunci);
       if (ada) return ada;
       cache.setExecutionContext(ctx);
-      const latar = await muatLatar(env, url.origin, u.k.latar);
-      const png = await ImageResponse.async(gambar(u, latar), {
+      const png = await ImageResponse.async(gambar(u), {
         width: 1200, height: 630, fonts: [new GoogleFont('Pacifico')],
       });
       const res = new Response(await png.arrayBuffer(), {
