@@ -3,10 +3,18 @@ import DATA from './ucapan.data.js';
 
 const IZINKAN_TEKS_BEBAS = true; // false = hanya ucapan dari ucapan.data.js
 const MAKS = 120;
-const VERSI = '1';               // naikkan setelah mengubah desain atau data
+const VERSI = '2';               // naikkan setelah mengubah desain atau data
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+// "selamat-tahun-baru" -> "Selamat tahun baru"; "sama--sama" -> "Sama-sama"
+function rapikan(s) {
+  if (!/\s/.test(s)) s = s.replace(/-+|[_+]/g, (m) => (m.length > 1 ? '-' : ' '));
+  s = Array.from(s.replace(/\s+/g, ' ').trim()).slice(0, MAKS).join('');
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+const keSlug = (t) => encodeURIComponent(t.replace(/-/g, '--').replace(/\s+/g, '-'));
 
 // "?ulang-tahun/berkah&fbclid=..." -> { kategori, isi, teks, path }
 export function baca(search) {
@@ -16,28 +24,37 @@ export function baca(search) {
   const k = DATA[kategori];
   let isi = sisa.join('/');
   try { isi = decodeURIComponent(isi); } catch { isi = ''; }
-  let teks;
-  if (own(k.daftar, isi)) teks = k.daftar[isi];
+  let teks, slug;
+  if (own(k.daftar, isi)) { teks = k.daftar[isi]; slug = isi; }
   else if (isi && IZINKAN_TEKS_BEBAS) {
-    isi = teks = Array.from(isi.replace(/[+\s]+/g, ' ').trim()).slice(0, MAKS).join('');
+    teks = rapikan(isi);
+    slug = keSlug(teks);
   }
-  if (!teks) { isi = Object.keys(k.daftar)[0]; teks = k.daftar[isi]; }
-  return { k, kategori, isi, teks, path: `${kategori}/${encodeURIComponent(isi)}` };
+  if (!teks) { slug = Object.keys(k.daftar)[0]; teks = k.daftar[slug]; }
+  return { k, teks, path: `${kategori}/${slug}` };
 }
 
 const el = (style, children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } });
-const bulat = (ukuran, warna, posisi) =>
-  el({ position: 'absolute', width: ukuran, height: ukuran, borderRadius: ukuran, backgroundColor: warna, ...posisi });
 
-function gambar({ k, teks }) {
-  return el({ width: '100%', height: '100%', backgroundColor: k.warna, color: k.tinta, position: 'relative',
-    flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 90, textAlign: 'center' }, [
-    bulat(260, k.aksen, { top: -90, left: -70 }),
-    bulat(90, k.aksen, { top: 70, right: 100 }),
-    bulat(340, k.aksen, { bottom: -190, right: -80 }),
-    el({ fontFamily: 'Pacifico', fontSize: k.judul.length > 22 ? 62 : 84, lineHeight: 1.4, justifyContent: 'center' }, k.judul),
-    el({ fontSize: teks.length > 70 ? 40 : 50, lineHeight: 1.4, marginTop: 30, maxWidth: 940, justifyContent: 'center' }, teks),
-    el({ position: 'absolute', bottom: 36, fontSize: 28 }, 'hi.donat.id'),
+// satori butuh gambar sebagai data URI
+async function muatLatar(env, origin, n) {
+  const res = await env.ASSETS.fetch(new URL(`/latar-${n}.jpg`, origin));
+  if (!res.ok) throw new Error(`latar-${n}.jpg tidak ditemukan`);
+  const b = new Uint8Array(await res.arrayBuffer());
+  let biner = '';
+  for (let i = 0; i < b.length; i += 0x8000) biner += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return `data:image/jpeg;base64,${btoa(biner)}`;
+}
+
+function gambar({ k, teks }, latar) {
+  const posisi = { position: 'absolute', top: 0, left: 0 };
+  return el({ width: 1200, height: 630, position: 'relative', color: k.tinta }, [
+    { type: 'img', props: { src: latar, width: 1200, height: 630, style: posisi } },
+    el({ ...posisi, width: 900, height: 630, flexDirection: 'column', justifyContent: 'center', padding: '120px 50px 40px' }, [
+      el({ fontFamily: 'Pacifico', fontSize: k.judul.length > 22 ? 52 : 72, lineHeight: 1.5, color: k.aksen }, k.judul),
+      el({ fontSize: teks.length > 70 ? 40 : 52, lineHeight: 1.35, marginTop: 20 }, teks),
+    ]),
+    el({ position: 'absolute', bottom: 32, left: 420, fontSize: 26 }, 'hi.donat.id'),
   ]);
 }
 
@@ -50,7 +67,7 @@ function halaman(url, u) {
   const og = `${url.origin}/og.png?${q}&v=${VERSI}`;
 
   const isi = u
-    ? `<main class="kartu"><h1>${esc(k.judul)}</h1><p>${esc(u.teks)}</p></main>
+    ? `<main><img src="/og.png?${esc(u.path)}&v=${VERSI}" width="1200" height="630" alt="${esc(k.judul + '. ' + u.teks)}"></main>
 <nav><button data-bagikan="${esc(alamat)}">Bagikan</button>
 <a class="tombol" href="https://wa.me/?text=${encodeURIComponent(alamat)}">Kirim lewat WhatsApp</a>
 <a href="/">Buat ucapan sendiri</a></nav>`
@@ -78,8 +95,7 @@ ${Object.entries(DATA).map(([id, v]) => `<h2>${esc(v.judul)}</h2><ul>${Object.en
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;background:${k.warna};color:${k.tinta};font:18px/1.6 system-ui,sans-serif}
 main{width:100%;max-width:620px}
 h1{font:400 clamp(2rem,8vw,3.4rem)/1.4 Pacifico,cursive;margin:0 0 16px}
-.kartu{text-align:center;border:3px solid ${k.aksen};border-radius:24px;padding:40px 24px;overflow-wrap:anywhere}
-.kartu p{font-size:1.35rem}
+img{display:block;width:100%;height:auto;border-radius:16px}
 nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 a{color:inherit}
 button,.tombol{font:inherit;font-weight:600;border:2px solid ${k.tinta};border-radius:99px;padding:8px 20px;background:${k.tinta};color:${k.warna};text-decoration:none;cursor:pointer}
@@ -98,7 +114,7 @@ document.querySelector('[data-bagikan]')?.addEventListener('click', async (e) =>
 document.getElementById('buat')?.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
-  if (f.t) location.href = '/?' + f.k.value + '/' + encodeURIComponent(f.t.value.trim());
+  if (f.t) location.href = '/?' + f.k.value + '/' + encodeURIComponent(f.t.value.trim().replace(/-/g, '--').replace(/\\s+/g, '-'));
 });
 </script></body></html>`;
 }
@@ -114,7 +130,8 @@ export default {
       const ada = await caches.default.match(kunci);
       if (ada) return ada;
       cache.setExecutionContext(ctx);
-      const png = await ImageResponse.async(gambar(u), {
+      const latar = await muatLatar(env, url.origin, u.k.latar);
+      const png = await ImageResponse.async(gambar(u, latar), {
         width: 1200, height: 630, fonts: [new GoogleFont('Pacifico')],
       });
       const res = new Response(await png.arrayBuffer(), {

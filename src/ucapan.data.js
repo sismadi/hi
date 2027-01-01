@@ -1,7 +1,7 @@
 // Tambah kategori atau ucapan di sini. URL: /?<kategori>/<id>
 export default {
   'ulang-tahun': {
-    judul: 'Selamat Ulang Tahun', warna: '#ffd23f', tinta: '#3a1650', aksen: '#ee4266',
+    judul: 'Selamat Ulang Tahun', latar: 3, warna: '#e8eeff', tinta: '#011a6b', aksen: '#1f6fd6',
     daftar: {
       berkah: 'Semoga panjang umur, sehat selalu, dan penuh berkah.',
       impian: 'Semoga tahun ini satu per satu impianmu jadi nyata.',
@@ -9,21 +9,21 @@ export default {
     },
   },
   'tahun-baru': {
-    judul: 'Selamat Tahun Baru', warna: '#14213d', tinta: '#ffffff', aksen: '#fca311',
+    judul: 'Selamat Tahun Baru', latar: 2, warna: '#0d2159', tinta: '#ffffff', aksen: '#f5b942',
     daftar: {
       harapan: 'Lembar baru, harapan baru. Semoga 2027 ramah padamu.',
       rezeki: 'Semoga sehat, lancar rezeki, dan damai sepanjang tahun.',
     },
   },
   'pernikahan': {
-    judul: 'Selamat Menempuh Hidup Baru', warna: '#fde2e4', tinta: '#5c1a33', aksen: '#2a9d8f',
+    judul: 'Selamat Menempuh Hidup Baru', latar: 1, warna: '#0d2159', tinta: '#ffffff', aksen: '#f5b942',
     daftar: {
       samawa: 'Semoga menjadi keluarga yang sakinah, mawaddah, warahmah.',
       langgeng: 'Semoga rukun, saling menguatkan, dan langgeng selamanya.',
     },
   },
   'wisuda': {
-    judul: 'Selamat Wisuda', warna: '#0b6e4f', tinta: '#ffffff', aksen: '#ffd166',
+    judul: 'Selamat Wisuda', latar: 4, warna: '#0d2159', tinta: '#ffffff', aksen: '#f5b942',
     daftar: {
       bangga: 'Kerja kerasmu terbayar. Bangga sekali padamu!',
       langkah: 'Semoga ilmunya bermanfaat dan langkah berikutnya dimudahkan.',

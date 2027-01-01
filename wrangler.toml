@@ -2,3 +2,7 @@ name = "hi-ucapan"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
 routes = [{ pattern = "hi.donat.id", custom_domain = true }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
