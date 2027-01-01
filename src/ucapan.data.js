@@ -1,4 +1,4 @@
-// Tambah kategori atau ucapan di sini. URL: /?<kategori>/<id>
+// Tambah kategori atau ucapan di sini. URL: /?<kategori>/<gaya>/<warna>/<ilustrasi>/<id>
 export default {
   'ulang-tahun': {
     judul: 'Selamat Ulang Tahun', tema: 'terang',
@@ -75,7 +75,7 @@ export default {
   },
   'nyepi': {
     judul: 'Selamat Hari Raya Nyepi', tema: 'biru',
-    ilustrasi: 'bintang',
+    ilustrasi: 'candi',
     aksen: ['candi', 'kamboja'],
     daftar: { utama: 'Semoga hening membawa kedamaian lahir dan batin.' },
   },
@@ -117,13 +117,13 @@ export default {
   },
   'pahlawan': {
     judul: 'Semangat Pemuda dan Pahlawan', tema: 'merah',
-    ilustrasi: 'bendera',
+    ilustrasi: 'bambu',
     aksen: ['bambu', 'bendera'],
     daftar: { utama: 'Teruskan perjuangan lewat karya terbaikmu.' },
   },
   'hari-buruh': {
     judul: 'Selamat Hari Buruh', tema: 'biru',
-    ilustrasi: 'bintang',
+    ilustrasi: 'helm',
     aksen: ['roda', 'helm'],
     daftar: { utama: 'Hormat untuk setiap kerja keras yang menggerakkan negeri.' },
   },

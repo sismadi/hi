@@ -6,7 +6,7 @@ import { generator } from './generator.js';
 
 const IZINKAN_TEKS_BEBAS = true; // false = hanya ucapan dari ucapan.data.js
 const MAKS = 120;
-const VERSI = '8';
+const VERSI = '9';
 for (const k of Object.values(DATA)) k.tema = ALIAS[k.tema] ?? k.tema;               // naikkan setelah mengubah desain atau data
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -20,20 +20,24 @@ function rapikan(s) {
 }
 const keSlug = (t) => encodeURIComponent(t.replace(/-/g, '--').replace(/\s+/g, '-'));
 
-// "?ulang-tahun/berkah&fbclid=..." -> { kategori, isi, teks, path }
+// Rute: ?<acara>/<gaya>/<warna>/<ilustrasi>/<ucapan>, "-" berarti bawaan.
+// Tautan lama (?acara/ucapan&tema=..&warna=..&ilustrasi=..) tetap dikenali.
 export function baca(search) {
   const [awal, ...param] = search.slice(1).split('&');
   const q = awal.replace(/=+$/, '');
-  const opsi = new URLSearchParams(param.join('&'));
-  const pilihan = opsi.get('tema');
-  const warna = own(WARNA, opsi.get('warna') ?? '') ? opsi.get('warna') : '';
-  const minil = opsi.get('ilustrasi') ?? '';
-  const pilihIlus = minil === 'diagram' || own(ILUS, minil) ? minil : ''; // kosong = bawaan acara
   const [kategori, ...sisa] = q.split('/');
   if (!own(DATA, kategori)) return null;
   const k = DATA[kategori];
-  let isi = sisa.join('/');
+  const lama = new URLSearchParams(param.join('&'));
+  const rute = sisa.length > 1; // tautan lama hanya punya satu segmen ucapan
+  const [gaya, warnaMinta, ilusMinta] = rute ? sisa : ['tema', 'warna', 'ilustrasi'].map((n) => lama.get(n) ?? '');
+  const minta = ALIAS[gaya] ?? gaya;
+  const tema = minta && own(TEMA, minta) ? minta : k.tema;
+  const warna = own(WARNA, warnaMinta ?? '') ? warnaMinta : '';
+  const pilihIlus = ilusMinta === 'diagram' || own(ILUS, ilusMinta ?? '') ? ilusMinta : '';
+  let isi = (rute ? sisa.slice(3) : sisa).join('/');
   try { isi = decodeURIComponent(isi); } catch { isi = ''; }
+  if (isi === '-') isi = '';
   let teks, slug;
   if (own(k.daftar, isi)) { teks = k.daftar[isi]; slug = isi; }
   else if (isi && IZINKAN_TEKS_BEBAS) {
@@ -41,11 +45,9 @@ export function baca(search) {
     slug = keSlug(teks);
   }
   if (!teks) { slug = Object.keys(k.daftar)[0]; teks = k.daftar[slug]; }
-  const minta = ALIAS[pilihan] ?? pilihan;
-  const tema = minta && own(TEMA, minta) ? minta : k.tema;
   const t = { ...(TEMA[tema] ?? TEMA['latar-2']), ...WARNA[warna], ilus: pilihIlus || k.ilustrasi };
-  const ekor = (tema === k.tema ? '' : `&tema=${tema}`) + (warna ? `&warna=${warna}` : '') + (pilihIlus ? `&ilustrasi=${pilihIlus}` : '');
-  return { k, t, teks, path: `${kategori}/${slug}${ekor}` };
+  const path = [kategori, tema === k.tema ? '-' : tema, warna || '-', pilihIlus || '-', slug].join('/');
+  return { k, t, teks, path };
 }
 
 const el = (style, children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } });
@@ -71,7 +73,7 @@ function halaman(url, u) {
   const t = u?.t ?? TEMA['latar-3'];
   const judul = u ? k.judul : 'Kirim ucapan';
   const deskripsi = u ? u.teks : 'Pilih ucapan, salin tautannya, lalu kirim.';
-  const q = u ? u.path : 'ulang-tahun/berkah';
+  const q = u ? u.path : 'ulang-tahun/-/-/-/berkah';
   const alamat = `${url.origin}/${u ? '?' + u.path : ''}`;
   const og = `${url.origin}/og.png?${q}&v=${VERSI}`;
 
@@ -124,7 +126,7 @@ document.querySelector('[data-bagikan]')?.addEventListener('click', async (e) =>
 document.getElementById('buat')?.addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
-  if (f.t) location.href = '/?' + f.k.value + '/' + encodeURIComponent(f.t.value.trim().replace(/-/g, '--').replace(/\\s+/g, '-')) + (f.w.value ? '&tema=' + f.w.value : '');
+  if (f.t) location.href = '/?' + [f.k.value, f.w.value || '-', '-', '-', encodeURIComponent(f.t.value.trim().replace(/-/g, '--').replace(/\\s+/g, '-'))].join('/');
 });
 </script></body></html>`;
 }
