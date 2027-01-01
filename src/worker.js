@@ -1,9 +1,10 @@
 import { ImageResponse, GoogleFont, cache } from '@cf-wasm/og/workerd';
 import DATA, { TEMA, MEREK } from './ucapan.data.js';
+import { IKON } from './aksen.js';
 
 const IZINKAN_TEKS_BEBAS = true; // false = hanya ucapan dari ucapan.data.js
 const MAKS = 120;
-const VERSI = '3';               // naikkan setelah mengubah desain atau data
+const VERSI = '4';               // naikkan setelah mengubah desain atau data
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -39,37 +40,19 @@ export function baca(search) {
 
 const el = (style, children) => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } });
 
-// angka tetap dari teks: ucapan berbeda, bentuk donat dan batang berbeda
-function acak(teks) {
-  let h = 2166136261;
-  for (const c of teks) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
-  return () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
+function ikon(nama, x, y, ukuran, warna, opasitas = 1) {
+  const isi = (IKON[nama] ?? IKON.bintang).replace(/"([ABC])"/g, (_, h) => `"${warna['ABC'.indexOf(h)]}"`);
+  return `<g transform="translate(${x} ${y}) scale(${ukuran / 100})" opacity="${opasitas}">${isi}</g>`;
 }
 
-function donat(cx, cy, r, tebal, warna, r1, opasitas) {
-  const a = 30 + Math.floor(r1() * 25);
-  const b = 20 + Math.floor(r1() * 20);
-  let mulai = 0;
-  return `<g transform="rotate(-90 ${cx} ${cy})" opacity="${opasitas}">` + [a, b, 100 - a - b].map((p, i) => {
-    const c = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${warna[i]}" stroke-width="${tebal}" pathLength="100" stroke-dasharray="${p - 0.6} ${100.6 - p}" stroke-dashoffset="${-mulai}"/>`;
-    mulai += p;
-    return c;
-  }).join('') + '</g>';
-}
-
-function latarSvg(t, teks) {
-  const r = acak(teks);
-  const batang = (x0, n, maks, op) => Array.from({ length: n }, (_, i) => {
-    const h = Math.round(maks * (0.35 + r() * 0.65));
-    return `<rect x="${x0 + i * 42}" y="${630 - h}" width="28" height="${h + 8}" rx="7" fill="${t.batang}" opacity="${op}"/>`;
-  }).join('');
+// maksimal dua item aksen per acara
+function latarSvg(k, t) {
+  const [a, b = a] = k.aksen ?? ['bintang'];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.latar[0]}"/><stop offset="1" stop-color="${t.latar[1]}"/></linearGradient></defs>
 <rect width="1200" height="630" fill="url(#g)"/>
-<circle cx="1070" cy="120" r="250" fill="${t.batang}" opacity="0.1"/>
-${donat(1070, 120, 180, 42, t.donat, r, 0.9)}
-${donat(40, 630, 160, 36, t.donat, r, 0.3)}
-${batang(930, 6, 220, 0.45)}${batang(30, 3, 110, 0.2)}
+${ikon(a, 920, 50, 250, t.donat)}
+${ikon(b, 950, 380, 200, t.donat)}
 <circle cx="78" cy="72" r="28" fill="${t.tinta}"/>
 <path d="M78 86C66 80 63 73 64 67C66 60 74 60 78 65C82 60 90 60 92 67C93 73 90 80 78 86Z" fill="${t.latar[0]}"/>
 </svg>`;
@@ -79,12 +62,12 @@ ${batang(930, 6, 220, 0.45)}${batang(30, 3, 110, 0.2)}
 function gambar({ k, t, teks }) {
   const posisi = { position: 'absolute', top: 0, left: 0 };
   return el({ width: 1200, height: 630, position: 'relative', color: t.tinta }, [
-    { type: 'img', props: { src: latarSvg(t, k.judul + teks), width: 1200, height: 630, style: posisi } },
+    { type: 'img', props: { src: latarSvg(k, t), width: 1200, height: 630, style: posisi } },
     el({ position: 'absolute', top: 42, left: 122, flexDirection: 'column' }, [
       el({ fontSize: 28 }, MEREK.nama),
       el({ fontSize: 15, color: t.aksen }, MEREK.sub),
     ]),
-    el({ ...posisi, width: 900, height: 630, flexDirection: 'column', justifyContent: 'center', padding: '120px 50px 60px' }, [
+    el({ ...posisi, width: 890, height: 630, flexDirection: 'column', justifyContent: 'center', padding: '120px 50px 60px' }, [
       el({ fontFamily: 'Pacifico', fontSize: k.judul.length > 22 ? 52 : 72, lineHeight: 1.5, color: t.aksen }, k.judul),
       el({ fontSize: teks.length > 70 ? 40 : 52, lineHeight: 1.35, marginTop: 20 }, teks),
     ]),
