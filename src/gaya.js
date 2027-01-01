@@ -1,67 +1,50 @@
-// Lima gaya, disalin dari latar-1..5.png. Koordinat memakai ukuran asli 1920x1080.
-import { ILUS, DEFS } from './ilustrasi.js';
+// Kartu 1200x630: teks di kiri, satu bingkai berisi ilustrasi setema di kanan.
+import { ILUS } from './ilustrasi.js';
 import { IKON } from './aksen.js';
 
-const EMAS = '#d4a24a', HIJAU = '#3a9a6e', BIRU = '#229ae0';
+// tiap palet tepat 3 warna: latar, tinta, aksen
+const w = (bg, tinta, aksen) => ({ bg, tinta, aksen });
+export const WARNA = {
+  biru: w('#14213d', '#ffffff', '#fca311'),
+  terang: w('#fdf6ec', '#1d3557', '#d62839'),
+  hijau: w('#0b3d2e', '#f4f1de', '#f2b950'),
+  ungu: w('#2b1650', '#fbeaff', '#ff8fc7'),
+  merah: w('#7a1128', '#fff1e0', '#ffc145'),
+};
+// gaya lama pada tautan yang sudah tersebar
+export const ALIAS = { 'latar-1': 'ungu', 'latar-2': 'biru', 'latar-3': 'terang', 'latar-4': 'hijau', 'latar-5': 'merah' };
 
-// keliling dihitung sendiri: perender PNG (resvg) mengabaikan pathLength
-// irisan: [mulai %, panjang %, warna], searah jarum jam dari pukul 12
-const cincin = (x, y, r, tebal, irisan) => irisan.map(([m, p, w]) => {
-  const c = 2 * Math.PI * r / 100;
-  return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${w}" stroke-width="${tebal}" stroke-dasharray="${p * c} ${(100 - p) * c}" stroke-dashoffset="${-m * c}" transform="rotate(-90 ${x} ${y})"/>`;
+const AKSEN = ['emas', 'pink', 'merah', 'coklat'];
+const DETAIL = ['#ffd36b', '#e4f7a1', '#d4f58a', '#222', '#222222'];
+const AKSEN_HEX = ['#f2b52e', '#ffd23f', '#ff6fae', '#e02b35', '#e3202a', '#e5323b', '#d7262f', '#ffb300', '#ff8c1a', '#8fce4a'];
+
+// semua warna asli ilustrasi dipetakan ke 3 warna palet;
+// garis tepi sewarna latar memisahkan bentuk yang bertumpuk
+export function gambarIlus(nama, p) {
+  const isi = ILUS[nama] ?? (IKON[nama] ?? '').replace(/"A"/g, `"url(#emas)"`).replace(/"[BC]"/g, `"url(#putih)"`);
+  const warna = isi.replace(/url\(#(\w+)\)|#[0-9a-f]{3,6}\b/g, (m, id) =>
+    id ? (AKSEN.includes(id) ? p.aksen : p.tinta) : DETAIL.includes(m) ? p.bg : AKSEN_HEX.includes(m) ? p.aksen : p.tinta);
+  return `<g stroke="${p.bg}" stroke-width="1.5">${warna}</g>`;
+}
+
+const taruh = (isi, x, y, u) => `<g transform="translate(${x - u / 2} ${y - u / 2}) scale(${u / 100})">${isi}</g>`;
+const POSISI = [[808, 188], [1032, 188], [795, 505], [1045, 505]];
+
+const diagram = (p) => [[54, 0, p.aksen], [26, 54, p.tinta], [20, 80, p.aksen]].map(([n, m, c], i) => {
+  const k = 2 * Math.PI * 39 / 100;
+  return `<circle cx="50" cy="50" r="39" fill="none" stroke="${c}" stroke-opacity="${i === 2 ? 0.5 : 1}" stroke-width="18" stroke-dasharray="${n * k} ${(100 - n) * k}" stroke-dashoffset="${-m * k}" transform="rotate(-90 50 50)"/>`;
 }).join('');
 
-// Tiap kartu memuat paling banyak dua model: satu besar (terpotong tepi, opasitas 50%) dan satu kecil (utuh).
-// Posisi: [x pusat, y pusat, ukuran]
-const BAWAH = [140, 925, 150], ATAS = [1180, 170, 150];
-const cincinDonat = ([x, y, u], irisan) => cincin(x, y, u * 0.39, u * 0.18, irisan);
-const model = (nama, [x, y, u], warna) => {
-  const isi = ILUS[nama] ?? (IKON[nama] ?? '').replace(/"([ABC])"/g, (_, h) => `"${warna[h]}"`);
-  return `<g transform="translate(${x - u / 2} ${y - u / 2}) scale(${u / 100})">${isi}</g>`;
-};
-
-function hiasanKartu(k, t) {
-  const [besar, kecil] = t.posisi;
-  const warna = { A: t.aksen, B: BIRU, C: t.tinta };
-  if (t.ilus === 'diagram') {
-    return `<g opacity="0.5">${cincinDonat(besar, KECIL)}</g>${cincinDonat(kecil, KECIL)}`;
-  }
-  const nama = ILUS[t.ilus] ? t.ilus : k.ilustrasi;
-  const pendamping = (k.aksen ?? []).find((n) => n !== nama) ?? nama;
-  return `<g opacity="0.5">${model(nama, besar, warna)}</g>${model(pendamping, kecil, warna)}`;
-}
-const KECIL = [[0, 54, EMAS], [54, 26, HIJAU], [80, 20, BIRU]];
-
-// opsi warna: menimpa warna bawaan gaya
-const w = (a, b, aksen) => ({ latar: [a, b], tinta: '#ffffff', aksen, logo: '#ffffff', hati: a, hiasan: '#fff' });
-export const WARNA = {
-  biru: w('#081a52', '#2b66b0', '#f5b942'),
-  terang: { latar: ['#f4f7ff', '#d8e2ff'], tinta: '#011a6b', aksen: '#1f6fd6', logo: '#023778', hati: '#ffffff', hiasan: '#6f8fe8' },
-  hijau: w('#043b2c', '#128a63', '#ffd166'),
-  ungu: w('#25104f', '#6a3cb0', '#ffc2e2'),
-  merah: w('#4a0a1c', '#b3263f', '#ffd9a0'),
-};
-
-const gelap = { tinta: '#ffffff', aksen: '#f5b942', logo: '#ffffff', hati: '#0b1d5c' };
-
-export const TEMA = {
-  'latar-1': { ...gelap, latar: ['#0a1854', '#2e69b2'], posisi: [[1700, 280, 820], BAWAH] },
-  'latar-2': { ...gelap, latar: ['#08163f', '#184a9e'], posisi: [[1720, 560, 860], ATAS] },
-  'latar-3': { tinta: '#011a6b', aksen: '#2e90fa', logo: '#023778', hati: '#ffffff', latar: ['#f3f6ff', '#d6e1ff'], posisi: [[1700, 200, 800], BAWAH] },
-  'latar-4': { ...gelap, latar: ['#0a1c58', '#184494'], posisi: [[1700, 900, 820], ATAS] },
-  'latar-5': { ...gelap, latar: ['#0a1854', '#2961ac'], posisi: [[1690, 720, 840], BAWAH] },
-};
-
-// nama tema lama di ucapan.data.js tetap berlaku
-export const ALIAS = { ungu: 'latar-1', biru: 'latar-2', terang: 'latar-3', hijau: 'latar-4', merah: 'latar-5' };
-
 export function latarSvg(k, t) {
-  let hiasan = hiasanKartu(k, t);
-  if (t.hiasan) hiasan = hiasan.replace(/"#fff"/g, `"${t.hiasan}"`);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 19 1920 1008">
-<defs><linearGradient id="g" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="${t.latar[0]}"/><stop offset="1" stop-color="${t.latar[1]}"/></linearGradient>
-${DEFS}</defs><rect width="1920" height="1080" fill="url(#g)"/>${hiasan}
-<circle cx="126" cy="116" r="45" fill="${t.logo}"/>
-<path d="M126 139C108 131 104 120 104 111C106 98 119 98 126 107C133 98 146 98 148 111C148 120 144 131 126 139Z" fill="${t.hati}"/>
+  const utama = t.ilus === 'diagram' ? diagram(t) : gambarIlus(t.ilus, t);
+  // 4 pendamping dari set yang sama, tanpa mengulang ilustrasi utama
+  const lain = k.set.filter((n) => n !== t.ilus).slice(0, 4);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="${t.bg}"/>
+<path d="M690 590V270a230 230 0 0 1 460 0V590Z" fill="none" stroke="${t.aksen}" stroke-width="6"/>
+<path d="M704 576V270a216 216 0 0 1 432 0V576Z" fill="none" stroke="${t.tinta}" stroke-width="2"/>
+${taruh(utama, 920, 345, 240)}${lain.map((n, i) => taruh(gambarIlus(n, t), ...POSISI[i], 105)).join('')}
+<circle cx="74" cy="66" r="24" fill="${t.tinta}"/>
+<path d="M74 78C65 74 62 68 62 63C63 56 71 56 74 61C77 56 85 56 86 63C86 68 83 74 74 78Z" fill="${t.bg}"/>
 </svg>`;
 }

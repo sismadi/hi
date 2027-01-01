@@ -82,4 +82,15 @@ export const ILUS = {
   surat: p('M6 24H94V84H6Z', 'url(#putih)') + p('M6 84L42 52H58L94 84Z', 'url(#putih)') + g('M7 83L42 52M93 83L58 52', '#a9b3d1', 2) + p('M6 24H94L50 62Z', 'url(#putih)') + g('M7 25L50 62L93 25', '#a9b3d1', 2) +
     p('M50 74C38 65 35 60 36 54C38 47 47 47 50 53C53 47 62 47 64 54C65 60 62 65 50 74Z', 'url(#merah)'),
   botol: p('M42 16Q40 2 50 2Q60 2 58 16Z', 'url(#roti)') + p('M34 16H66V28H34Z', 'url(#biru)') + p('M30 28H70Q76 36 76 44V88Q76 97 66 97H34Q24 97 24 88V44Q24 36 30 28Z', 'url(#putih)') + p('M24 56H76V88Q76 97 66 97H34Q24 97 24 88Z', 'url(#pink)') + g('M62 44H72M64 54H72M62 64H72M64 74H72', '#4a5a9a', 2),
+  konfeti: p('M8 94L34 38L62 66Z', 'url(#emas)') + g('M46 36Q50 14 68 12M60 48Q76 30 94 40M66 60Q84 58 90 74', 'url(#pink)', 5) + [[30,14],[78,22],[90,56],[56,26]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="5" fill="url(#biru)"/>`).join(''),
+  jam: `<circle cx="50" cy="52" r="44" fill="url(#emas)"/><circle cx="50" cy="52" r="34" fill="url(#putih)"/>` + g('M50 52V26M50 52H68', 'url(#emas)', 6),
+  merpati: p('M8 52Q24 44 34 52Q34 18 62 8Q58 34 66 50Q74 30 94 36Q82 44 80 58Q72 82 44 80L14 92L26 70Q12 66 8 52Z', 'url(#putih)') + `<circle cx="24" cy="55" r="3" fill="url(#emas)"/>`,
+  kurma: g('M50 6V34M50 20Q68 4 84 10', 'url(#hijau)', 5) + [[34,48],[54,44],[72,54],[42,72],[63,76]].map(([x,y]) => `<ellipse cx="${x}" cy="${y}" rx="11" ry="16" fill="url(#coklat)"/>`).join(''),
+  lonceng: p('M18 76Q28 66 28 42Q30 16 50 16Q70 16 72 42Q72 66 82 76Z', 'url(#emas)') + `<circle cx="50" cy="84" r="10" fill="url(#biru)"/>` + p('M50 16L28 4V26ZM50 16L72 4V26Z', 'url(#biru)'),
+  kelinci: p('M36 48C20 30 20 2 32 4C44 8 46 28 46 44ZM64 48C80 30 80 2 68 4C56 8 54 28 54 44Z', 'url(#putih)') + `<circle cx="50" cy="66" r="29" fill="url(#putih)"/><circle cx="40" cy="60" r="4" fill="url(#emas)"/><circle cx="60" cy="60" r="4" fill="url(#emas)"/>` + p('M43 72H57L50 80Z', 'url(#pink)'),
+  jeruk: `<circle cx="50" cy="58" r="38" fill="url(#emas)"/>` + p('M50 22Q58 2 86 10Q76 32 50 22Z', 'url(#hijau)') + g('M28 48Q32 36 44 32', 'url(#putih)', 5),
+  padi: g('M50 98Q46 54 62 8', 'url(#emas)', 4) + [[60,16],[50,28],[68,30],[46,44],[64,46],[42,60],[61,62],[41,76],[60,78]].map(([x,y]) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="11" fill="url(#emas)" transform="rotate(${x<55?-35:35} ${x} ${y})"/>`).join(''),
+  rantai: [[30,30],[50,50],[70,70]].map(([x,y],i) => `<rect x="${x-22}" y="${y-13}" width="44" height="26" rx="13" fill="none" stroke="url(#${i%2?'putih':'emas'})" stroke-width="8" transform="rotate(45 ${x} ${y})"/>`).join(''),
+  apel: p('M50 32C70 16 94 30 90 56C86 82 68 98 50 88C32 98 14 82 10 56C6 30 30 16 50 32Z', 'url(#merah)') + g('M50 30Q48 16 56 6', 'url(#coklat)', 5) + p('M54 20Q68 4 82 12Q70 28 54 20Z', 'url(#hijau)'),
+  palu: p('M44 34H56V96H44Z', 'url(#roti)') + p('M14 10H74L88 24V38H14Z', 'url(#emas)'),
 };
