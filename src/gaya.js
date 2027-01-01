@@ -1,5 +1,6 @@
 // Lima gaya, disalin dari latar-1..5.png. Koordinat memakai ukuran asli 1920x1080.
 import { ILUS, DEFS } from './ilustrasi.js';
+import { IKON } from './aksen.js';
 
 const EMAS = '#d4a24a', HIJAU = '#3a9a6e', BIRU = '#229ae0';
 
@@ -48,12 +49,23 @@ export const TEMA = {
 // nama tema lama di ucapan.data.js tetap berlaku
 export const ALIAS = { ungu: 'latar-1', biru: 'latar-2', terang: 'latar-3', hijau: 'latar-4', merah: 'latar-5' };
 
+// aksen besar: sengaja terpotong tepi kartu dan tertimpa hiasan, opasitas 50%
+const POSISI = [[1790, 880, 640], [820, 60, 440]]; // [x pusat, y pusat, ukuran]
+function aksenBesar(k, t) {
+  const warna = { A: t.aksen, B: BIRU, C: t.tinta };
+  return (k.aksen ?? []).slice(0, 2).map((nama, i) => {
+    const [x, y, u] = POSISI[i];
+    const ikon = (IKON[nama] ?? '').replace(/"([ABC])"/g, (_, h) => `"${warna[h]}"`);
+    return `<g opacity="0.5" transform="translate(${x - u / 2} ${y - u / 2}) scale(${u / 100})">${ikon}</g>`;
+  }).join('');
+}
+
 export function latarSvg(k, t) {
   let hiasan = t.gambar(ILUS[t.ilus] ? ganti(t.ilus) : cincin);
   if (t.hiasan) hiasan = hiasan.replace(/"#fff"/g, `"${t.hiasan}"`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 19 1920 1008">
 <defs><linearGradient id="g" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="${t.latar[0]}"/><stop offset="1" stop-color="${t.latar[1]}"/></linearGradient>
-${DEFS}</defs><rect width="1920" height="1080" fill="url(#g)"/>${hiasan}
+${DEFS}</defs><rect width="1920" height="1080" fill="url(#g)"/>${aksenBesar(k, t)}${hiasan}
 <circle cx="126" cy="116" r="45" fill="${t.logo}"/>
 <path d="M126 139C108 131 104 120 104 111C106 98 119 98 126 107C133 98 146 98 148 111C148 120 144 131 126 139Z" fill="${t.hati}"/>
 </svg>`;

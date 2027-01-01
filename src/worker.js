@@ -1,12 +1,12 @@
 import { ImageResponse, GoogleFont, cache } from '@cf-wasm/og/workerd';
 import DATA, { MEREK } from './ucapan.data.js';
 import { TEMA, ALIAS, WARNA, latarSvg } from './gaya.js';
-import { ILUS } from './ilustrasi.js';
+import { ILUS, DEFS } from './ilustrasi.js';
 import { generator } from './generator.js';
 
 const IZINKAN_TEKS_BEBAS = true; // false = hanya ucapan dari ucapan.data.js
 const MAKS = 120;
-const VERSI = '9';
+const VERSI = '10';
 for (const k of Object.values(DATA)) k.tema = ALIAS[k.tema] ?? k.tema;               // naikkan setelah mengubah desain atau data
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -161,7 +161,7 @@ export default {
 
     if (url.pathname !== '/') return new Response('Halaman tidak ditemukan', { status: 404 });
     const u = baca(url.search);
-    const html = u ? halaman(url, u) : generator({ DATA, TEMA, WARNA, ILUS, MEREK, esc, MAKS, bebas: IZINKAN_TEKS_BEBAS });
+    const html = u ? halaman(url, u) : generator({ DATA, TEMA, WARNA, ILUS, DEFS, MEREK, esc, MAKS, bebas: IZINKAN_TEKS_BEBAS });
     return new Response(html, {
       headers: { 'content-type': 'text/html; charset=utf-8' },
     });
