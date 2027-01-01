@@ -1,11 +1,13 @@
 import { ImageResponse, GoogleFont, cache } from '@cf-wasm/og/workerd';
 import DATA, { MEREK } from './ucapan.data.js';
-import { WARNA, ALIAS, latarSvg } from './gaya.js';
+import { TEMA, ALIAS, WARNA, latarSvg, SEMUA } from './gaya.js';
+import { DEFS } from './ilustrasi.js';
 import { generator } from './generator.js';
 
 const IZINKAN_TEKS_BEBAS = true; // false = hanya ucapan dari ucapan.data.js
 const MAKS = 120;
-const VERSI = '11'; // naikkan setelah mengubah desain atau data
+const VERSI = '11';
+for (const k of Object.values(DATA)) k.tema = ALIAS[k.tema] ?? k.tema;               // naikkan setelah mengubah desain atau data
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -29,9 +31,10 @@ export function baca(search) {
   const lama = new URLSearchParams(param.join('&'));
   const rute = sisa.length > 1; // tautan lama hanya punya satu segmen ucapan
   const [gaya, warnaMinta, ilusMinta] = rute ? sisa : ['tema', 'warna', 'ilustrasi'].map((n) => lama.get(n) ?? '');
-  // segmen gaya lama (latar-1..5) dipetakan ke palet
-  const warna = own(WARNA, warnaMinta ?? '') ? warnaMinta : own(ALIAS, gaya ?? '') ? ALIAS[gaya] : own(WARNA, gaya ?? '') ? gaya : '';
-  const pilihIlus = ilusMinta === 'diagram' || k.set.includes(ilusMinta) ? ilusMinta : '';
+  const minta = ALIAS[gaya] ?? gaya;
+  const tema = minta && own(TEMA, minta) ? minta : k.tema;
+  const warna = own(WARNA, warnaMinta ?? '') ? warnaMinta : '';
+  const pilihIlus = ilusMinta === 'diagram' || own(SEMUA, ilusMinta ?? '') ? ilusMinta : '';
   let isi = (rute ? sisa.slice(3) : sisa).join('/');
   try { isi = decodeURIComponent(isi); } catch { isi = ''; }
   if (isi === '-') isi = '';
@@ -42,8 +45,8 @@ export function baca(search) {
     slug = keSlug(teks);
   }
   if (!teks) { slug = Object.keys(k.daftar)[0]; teks = k.daftar[slug]; }
-  const t = { ...WARNA[warna || k.tema], ilus: pilihIlus || k.ilustrasi };
-  const path = [kategori, '-', warna || '-', pilihIlus || '-', slug].join('/');
+  const t = { ...(TEMA[tema] ?? TEMA['latar-2']), ...WARNA[warna], ilus: pilihIlus || k.ilustrasi };
+  const path = [kategori, tema === k.tema ? '-' : tema, warna || '-', pilihIlus || '-', slug].join('/');
   return { k, t, teks, path };
 }
 
@@ -53,28 +56,37 @@ function gambar({ k, t, teks }) {
   const posisi = { position: 'absolute', top: 0, left: 0 };
   return el({ width: 1200, height: 630, position: 'relative', color: t.tinta }, [
     { type: 'img', props: { src: `data:image/svg+xml;base64,${btoa(latarSvg(k, t))}`, width: 1200, height: 630, style: posisi } },
-    el({ position: 'absolute', top: 44, left: 108, flexDirection: 'column' }, [
+    el({ position: 'absolute', top: 44, left: 122, flexDirection: 'column' }, [
       el({ fontSize: 24 }, MEREK.nama),
       el({ fontSize: 12, color: t.aksen }, MEREK.sub),
     ]),
-    el({ position: 'absolute', top: 120, left: 56, width: 590, height: 420, flexDirection: 'column', justifyContent: 'center' }, [
-      el({ fontFamily: 'Pacifico', fontSize: k.judul.length > 18 ? 48 : 64, lineHeight: 1.5, color: t.aksen }, k.judul),
-      el({ fontSize: teks.length > 70 ? 34 : 42, lineHeight: 1.35, marginTop: 20 }, teks),
+    el({ ...posisi, width: 890, height: 630, flexDirection: 'column', justifyContent: 'center', padding: '120px 50px 60px' }, [
+      el({ fontFamily: 'Pacifico', fontSize: k.judul.length > 22 ? 52 : 72, lineHeight: 1.5, color: t.aksen }, k.judul),
+      el({ fontSize: teks.length > 70 ? 40 : 52, lineHeight: 1.35, marginTop: 20 }, teks),
     ]),
-    el({ position: 'absolute', bottom: 32, left: 56, fontSize: 26 }, 'hi.donat.id'),
+    el({ position: 'absolute', bottom: 32, left: 420, fontSize: 26 }, 'hi.donat.id'),
   ]);
 }
 
 function halaman(url, u) {
-  const { k, t } = u;
-  const judul = k.judul, deskripsi = u.teks, q = u.path;
-  const alamat = `${url.origin}/?${u.path}`;
+  const k = u?.k ?? DATA['ulang-tahun'];
+  const t = u?.t ?? TEMA['latar-3'];
+  const judul = u ? k.judul : 'Kirim ucapan';
+  const deskripsi = u ? u.teks : 'Pilih ucapan, salin tautannya, lalu kirim.';
+  const q = u ? u.path : 'ulang-tahun/-/-/-/berkah';
+  const alamat = `${url.origin}/${u ? '?' + u.path : ''}`;
   const og = `${url.origin}/og.png?${q}&v=${VERSI}`;
 
-  const isi = `<main><img src="/og.png?${esc(u.path)}&v=${VERSI}" width="1200" height="630" alt="${esc(k.judul + '. ' + u.teks)}"></main>
+  const isi = u
+    ? `<main><img src="/og.png?${esc(u.path)}&v=${VERSI}" width="1200" height="630" alt="${esc(k.judul + '. ' + u.teks)}"></main>
 <nav><button data-bagikan="${esc(alamat)}">Bagikan</button>
 <a class="tombol" href="https://wa.me/?text=${encodeURIComponent(alamat)}">Kirim lewat WhatsApp</a>
-<a href="/">Buat ucapan sendiri</a></nav>`;
+<a href="/">Buat ucapan sendiri</a></nav>`
+    : `<main><h1>Kirim ucapan</h1>
+<form id="buat"><label>Acara<select name="k">${Object.entries(DATA).map(([id, v]) => `<option value="${esc(id)}">${esc(v.judul)}</option>`).join('')}</select></label>
+<label>Warna<select name="w"><option value="">Bawaan acara</option>${Object.keys(TEMA).map((n) => `<option>${esc(n)}</option>`).join('')}</select></label>
+${IZINKAN_TEKS_BEBAS ? `<label>Ucapanmu<textarea name="t" maxlength="${MAKS}" required></textarea></label><button>Buat kartu</button>` : ''}</form>
+${Object.entries(DATA).map(([id, v]) => `<h2>${esc(v.judul)}</h2><ul>${Object.entries(v.daftar).map(([s, t]) => `<li><a href="/?${esc(id)}/${esc(s)}">${esc(t)}</a></li>`).join('')}</ul>`).join('')}</main>`;
 
   return `<!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -92,12 +104,16 @@ function halaman(url, u) {
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;background:${t.bg};color:${t.tinta};font:18px/1.6 system-ui,sans-serif}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;background:linear-gradient(135deg,${t.latar[0]},${t.latar[1]}) fixed;color:${t.tinta};font:18px/1.6 system-ui,sans-serif}
 main{width:100%;max-width:620px}
+h1{font:400 clamp(2rem,8vw,3.4rem)/1.4 Pacifico,cursive;margin:0 0 16px}
 img{display:block;width:100%;height:auto;border-radius:16px}
 nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 a{color:inherit}
-button,.tombol{font:inherit;font-weight:600;border:2px solid ${t.tinta};border-radius:99px;padding:8px 20px;background:${t.tinta};color:${t.bg};text-decoration:none;cursor:pointer}
+button,.tombol{font:inherit;font-weight:600;border:2px solid ${t.tinta};border-radius:99px;padding:8px 20px;background:${t.tinta};color:${t.latar[0]};text-decoration:none;cursor:pointer}
+label{display:block;margin-bottom:12px}
+select,textarea{display:block;width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid #888}
+li{margin-bottom:8px}
 </style></head><body>${isi}
 <script>
 document.querySelector('[data-bagikan]')?.addEventListener('click', async (e) => {
@@ -106,6 +122,11 @@ document.querySelector('[data-bagikan]')?.addEventListener('click', async (e) =>
     if (navigator.share) await navigator.share({ url });
     else { await navigator.clipboard.writeText(url); b.textContent = 'Tautan disalin'; }
   } catch {}
+});
+document.getElementById('buat')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  if (f.t) location.href = '/?' + [f.k.value, f.w.value || '-', '-', '-', encodeURIComponent(f.t.value.trim().replace(/-/g, '--').replace(/\\s+/g, '-'))].join('/');
 });
 </script></body></html>`;
 }
@@ -140,7 +161,7 @@ export default {
 
     if (url.pathname !== '/') return new Response('Halaman tidak ditemukan', { status: 404 });
     const u = baca(url.search);
-    const html = u ? halaman(url, u) : generator({ DATA, WARNA, MEREK, esc, MAKS, bebas: IZINKAN_TEKS_BEBAS });
+    const html = u ? halaman(url, u) : generator({ DATA, TEMA, WARNA, ILUS: SEMUA, DEFS, MEREK, esc, MAKS, bebas: IZINKAN_TEKS_BEBAS });
     return new Response(html, {
       headers: { 'content-type': 'text/html; charset=utf-8' },
     });

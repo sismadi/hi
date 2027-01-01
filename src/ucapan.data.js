@@ -3,7 +3,7 @@ export default {
   'ulang-tahun': {
     judul: 'Selamat Ulang Tahun', tema: 'terang',
     ilustrasi: 'balon',
-    set: ['balon', 'kue', 'kado', 'konfeti', 'lilin'],
+    aksen: ['balon', 'kue', 'kado', 'topi'],
     daftar: {
       berkah: 'Semoga panjang umur, sehat selalu, dan penuh berkah.',
       impian: 'Semoga tahun ini satu per satu impianmu jadi nyata.',
@@ -13,7 +13,7 @@ export default {
   'tahun-baru': {
     judul: 'Selamat Tahun Baru', tema: 'biru',
     ilustrasi: 'kembangapi',
-    set: ['kembangapi', 'terompet', 'jam', 'konfeti', 'bintang'],
+    aksen: ['kembangapi', 'terompet', 'jam', 'topi'],
     daftar: {
       harapan: 'Lembar baru, harapan baru. Semoga 2027 ramah padamu.',
       rezeki: 'Semoga sehat, lancar rezeki, dan damai sepanjang tahun.',
@@ -22,7 +22,7 @@ export default {
   'pernikahan': {
     judul: 'Selamat Menempuh Hidup Baru', tema: 'ungu',
     ilustrasi: 'cincin',
-    set: ['cincin', 'bunga', 'hati', 'surat', 'merpati'],
+    aksen: ['cincin', 'bunga', 'hati', 'surat'],
     daftar: {
       samawa: 'Semoga menjadi keluarga yang sakinah, mawaddah, warahmah.',
       langgeng: 'Semoga rukun, saling menguatkan, dan langgeng selamanya.',
@@ -31,7 +31,7 @@ export default {
   'wisuda': {
     judul: 'Selamat Wisuda', tema: 'hijau',
     ilustrasi: 'toga',
-    set: ['toga', 'ijazah', 'buku', 'piala', 'bintang'],
+    aksen: ['toga', 'ijazah', 'piala', 'buku'],
     daftar: {
       bangga: 'Kerja kerasmu terbayar. Bangga sekali padamu!',
       langkah: 'Semoga ilmunya bermanfaat dan langkah berikutnya dimudahkan.',
@@ -40,99 +40,108 @@ export default {
   'ramadan': {
     judul: 'Marhaban ya Ramadan', tema: 'hijau',
     ilustrasi: 'lentera',
-    set: ['lentera', 'sabit', 'masjid', 'bedug', 'kurma'],
+    aksen: ['lentera', 'sabit', 'kurma', 'bedug'],
     daftar: { utama: 'Selamat menunaikan ibadah puasa, semoga penuh berkah.' },
   },
   'idulfitri': {
     judul: 'Selamat Idulfitri', tema: 'hijau',
     ilustrasi: 'ketupat',
-    set: ['ketupat', 'bedug', 'masjid', 'sabit', 'lentera'],
+    aksen: ['ketupat', 'bedug', 'masjid', 'lentera'],
     daftar: { utama: 'Taqabbalallahu minna wa minkum. Mohon maaf lahir dan batin.' },
   },
   'iduladha': {
     judul: 'Selamat Iduladha', tema: 'hijau',
     ilustrasi: 'masjid',
-    set: ['masjid', 'kambing', 'kabah', 'sabit', 'kurma'],
+    aksen: ['masjid', 'kambing', 'kabah', 'ketupat'],
     daftar: { utama: 'Semoga ikhlas berkurban membawa berkah bagi sesama.' },
   },
   'hari-islam': {
     judul: 'Selamat Hari Besar Islam', tema: 'biru',
     ilustrasi: 'sabit',
-    set: ['sabit', 'kubah', 'bintang', 'lentera', 'buku'],
+    aksen: ['sabit', 'kubah', 'bintang', 'masjid'],
     daftar: { utama: 'Semoga kita semakin dekat dengan kebaikan dan teladan Nabi.' },
   },
   'natal': {
     judul: 'Selamat Natal', tema: 'merah',
     ilustrasi: 'cemara',
-    set: ['cemara', 'bintang', 'kado', 'lonceng', 'lilin'],
+    aksen: ['cemara', 'bintang', 'lonceng', 'kado'],
     daftar: { utama: 'Semoga damai dan sukacita Natal menyertai keluargamu.' },
   },
   'paskah': {
     judul: 'Selamat Paskah', tema: 'ungu',
     ilustrasi: 'telur',
-    set: ['telur', 'salib', 'lili', 'kelinci', 'bunga'],
+    aksen: ['telur', 'salib', 'lili', 'lilin'],
     daftar: { utama: 'Semoga kasih dan pengharapan selalu menyertaimu.' },
   },
   'nyepi': {
     judul: 'Selamat Hari Raya Nyepi', tema: 'biru',
     ilustrasi: 'candi',
-    set: ['candi', 'kamboja', 'lilin', 'matahari', 'awan'],
+    aksen: ['candi', 'kamboja', 'lilin', 'matahari'],
     daftar: { utama: 'Semoga hening membawa kedamaian lahir dan batin.' },
   },
   'waisak': {
     judul: 'Selamat Hari Raya Waisak', tema: 'ungu',
     ilustrasi: 'teratai',
-    set: ['teratai', 'stupa', 'lilin', 'lampion', 'kamboja'],
+    aksen: ['teratai', 'stupa', 'lilin', 'kamboja'],
     daftar: { utama: 'Semoga semua makhluk hidup berbahagia.' },
   },
   'imlek': {
     judul: 'Selamat Tahun Baru Imlek', tema: 'merah',
     ilustrasi: 'lampion',
-    set: ['lampion', 'angpau', 'jeruk', 'bambu', 'kembangapi'],
+    aksen: ['lampion', 'angpau', 'jeruk', 'koin'],
     daftar: { utama: 'Gong xi fa cai. Semoga sehat dan lancar rezeki.' },
   },
   'hut-ri': {
     judul: 'Dirgahayu Indonesia', tema: 'merah',
     ilustrasi: 'bendera',
-    set: ['bendera', 'umbul', 'bintang', 'kembangapi', 'pita'],
+    aksen: ['bendera', 'umbul', 'bambu', 'bintang'],
     daftar: { utama: 'Merdeka! Semoga Indonesia makin maju dan sejahtera.' },
   },
   'pancasila': {
     judul: 'Selamat Hari Lahir Pancasila', tema: 'merah',
     ilustrasi: 'bintang',
-    set: ['bintang', 'padi', 'rantai', 'bendera', 'pita'],
+    aksen: ['bintang', 'pita', 'bendera', 'tameng'],
     daftar: { utama: 'Rawat persatuan, amalkan Pancasila setiap hari.' },
   },
   'pendidikan': {
     judul: 'Selamat Hari Pendidikan dan Guru', tema: 'biru',
     ilustrasi: 'buku',
-    set: ['buku', 'pensil', 'apel', 'toga', 'piala'],
+    aksen: ['buku', 'pensil', 'apel', 'toga'],
     daftar: { utama: 'Terima kasih, guru, atas ilmu dan kesabaranmu.' },
   },
   'hari-ibu': {
     judul: 'Selamat Hari Ibu', tema: 'ungu',
     ilustrasi: 'bunga',
-    set: ['bunga', 'hati', 'kado', 'surat', 'kupu'],
+    aksen: ['bunga', 'hati', 'surat', 'kupu'],
     daftar: { utama: 'Terima kasih, Ibu, atas kasih yang tak pernah habis.' },
   },
   'pahlawan': {
     judul: 'Semangat Pemuda dan Pahlawan', tema: 'merah',
     ilustrasi: 'bambu',
-    set: ['bambu', 'bendera', 'umbul', 'bintang', 'piala'],
+    aksen: ['bambu', 'bendera', 'tameng', 'bintang'],
     daftar: { utama: 'Teruskan perjuangan lewat karya terbaikmu.' },
   },
   'hari-buruh': {
     judul: 'Selamat Hari Buruh', tema: 'biru',
     ilustrasi: 'helm',
-    set: ['helm', 'roda', 'palu', 'matahari', 'piala'],
+    aksen: ['helm', 'roda', 'palu', 'piala'],
     daftar: { utama: 'Hormat untuk setiap kerja keras yang menggerakkan negeri.' },
   },
   'kelahiran': {
     judul: 'Selamat atas Kelahiran Si Kecil', tema: 'terang',
     ilustrasi: 'awan',
-    set: ['awan', 'botol', 'bintang', 'balon', 'pelangi'],
+    aksen: ['awan', 'bintang', 'botol', 'kaki'],
     daftar: { utama: 'Semoga tumbuh sehat, cerdas, dan membahagiakan.' },
   },
 };
 
 export const MEREK = { nama: 'DonatJS Learn', sub: 'JAKARTA' };
+
+// latar: [warna awal, warna akhir]; donat: tiga warna ikon aksen
+export const TEMA = {
+  biru:   { latar: ['#081a52', '#2b66b0'], tinta: '#ffffff', aksen: '#f5b942', donat: ['#f5b942', '#3aa66a', '#22a7f0'] },
+  terang: { latar: ['#f4f7ff', '#d8e2ff'], tinta: '#011a6b', aksen: '#1f6fd6', donat: ['#f0b84c', '#52b47a', '#3db8ff'] },
+  hijau:  { latar: ['#043b2c', '#128a63'], tinta: '#ffffff', aksen: '#ffd166', donat: ['#ffd166', '#a7e8c3', '#2ec4b6'] },
+  ungu:   { latar: ['#25104f', '#6a3cb0'], tinta: '#ffffff', aksen: '#ffc2e2', donat: ['#ff8fc7', '#ffd166', '#8ecbff'] },
+  merah:  { latar: ['#4a0a1c', '#b3263f'], tinta: '#ffffff', aksen: '#ffd9a0', donat: ['#ffd9a0', '#ff8c61', '#fff1e6'] },
+};
